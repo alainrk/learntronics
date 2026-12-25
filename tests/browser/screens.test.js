@@ -78,6 +78,7 @@ const SCREENS = [
   'parts',
   'projects',
   'glossary',
+  'progress',
   'sandbox-led',
   ...Object.keys(LESSONS).map((s) => 'lesson-' + s),
   'lesson-nothing-here',

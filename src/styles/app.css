@@ -1731,6 +1731,16 @@ body.full main {
   background: var(--surface);
   border-top: 2px solid var(--line);
 }
+.move > * + * {
+  margin-top: 16px;
+}
+.move section {
+  margin-top: 32px;
+}
+.move section > * + * {
+  margin-top: 10px;
+}
+
 .scope-h {
   display: flex;
   flex-wrap: wrap;

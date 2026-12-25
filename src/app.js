@@ -3,6 +3,7 @@ import { sharedDefs } from './parts.js'
 import { LOGO } from './logo.js'
 import { lessonPage, started } from './lesson.js'
 import { sandboxPage } from './sandbox.js'
+import { progressPage } from './progress.js'
 import {
   glossaryPage,
   homePage,
@@ -31,6 +32,7 @@ function route() {
       project: projectPage,
       glossary: glossaryPage,
       welcome: welcomePage,
+      progress: progressPage,
       system: systemPage,
     }
   const name = V[m[1]] ? m[1] : 'home',

@@ -26,6 +26,7 @@ It is plain JavaScript with no framework, built with Vite.
 | `src/layout.js` | Helpers that place parts and wires for common circuit shapes |
 | `src/waves.js` | The small oscilloscope in lessons |
 | `src/sandbox.js`, `src/pages.js` | The other screens |
+| `src/backup.js`, `src/progress.js` | Progress as a file: checks and merging, and its page |
 | `src/ui.js`, `src/app.js` | Shared controls, saving, routes and theme |
 | `src/styles/` | Design values (`tokens.css`), styles and fonts |
 | `docs/design/` | How the screens, components and circuits work |

@@ -11,6 +11,7 @@ Designed at 1440 px. Home, lesson and projects are also designed at 390 px. All 
 | `#projects`, `#project-night` | Projects, project page | `projectsPage`, `projectPage` |
 | `#glossary` | Glossary | `glossaryPage` |
 | `#welcome` | First visit | `welcomePage` |
+| `#progress` | Download or load your progress. Linked at the bottom of each page | `progressPage` |
 | `#system` | Design system. Not linked in the app | `systemPage` |
 
 ## Where the layout changes
