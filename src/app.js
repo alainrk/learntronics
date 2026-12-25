@@ -63,12 +63,6 @@ $('.lang').addEventListener('keydown', (e) => {
   openLangs(false)
   langBtn.focus()
 })
-/* The first address of the site. Progress is saved per address, so people have to bring it over */
-if (location.hostname === 'learntronics.alaindichiappari.dev')
-  $('.top').insertAdjacentHTML(
-    'afterend',
-    `<aside class="moved"><p><b>${tx('This site is now called Ohmero.')}</b> ${tx('Your progress does not move by itself. Download it here, then load it at the new address.')}</p><p><a class="btn" href="#progress">${tx('Download my progress')}</a> <a class="btn main" href="https://ohmero.alaindichiappari.dev/#progress">${tx('Go to Ohmero')}</a></p></aside>`,
-  )
 let leave = null
 function route() {
   const h = location.hash.slice(1) || (store.get('seen', 0) || started() ? 'home' : 'welcome'),

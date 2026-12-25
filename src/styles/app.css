@@ -228,22 +228,6 @@ small {
   /* Keeps the white of a flag visible on a light background */
   box-shadow: 0 0 0 1px #0005;
 }
-.moved {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px max(24px, calc(50vw - 660px));
-  background: var(--surface);
-  color: var(--ink);
-}
-.moved p {
-  margin: 0;
-}
-[data-page='sandbox'] .moved {
-  display: none;
-}
 .foot {
   display: flex;
   flex-wrap: wrap;
