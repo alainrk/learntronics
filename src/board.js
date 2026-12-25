@@ -290,8 +290,18 @@ class Board {
       [X, Y, W, H] = this.box,
       u = this.uid,
       E = this.opt.edit,
-      f = this.svg.contains(document.activeElement) && document.activeElement.closest('[data-id],[data-wire]'),
-      focused = f && (f.dataset.id ? `[data-id="${f.dataset.id}"]` : `[data-wire="${f.dataset.wire}"]`)
+      f =
+        this.svg.contains(document.activeElement) &&
+        document.activeElement.closest('[data-id],[data-wire],[data-head],[data-end]'),
+      focused =
+        f &&
+        (f.dataset.end
+          ? `[data-end="${f.dataset.end}"]`
+          : f.dataset.head
+            ? `[data-head="${f.dataset.head}"]`
+            : f.dataset.id
+              ? `[data-id="${f.dataset.id}"]`
+              : `[data-wire="${f.dataset.wire}"]`)
     this.g =
       b && d.bench
         ? geometry(d.parts, (p) => this.pos(p), this.wires)
@@ -409,11 +419,13 @@ class Board {
           )
           .join('')
       : ''
-    const probes = this.probes
+    /* The chosen probe is on top, so it can always be reached */
+    const probes = [...this.probes]
+      .sort((a, b) => !!a.on - !!b.on)
       .map(
         (q) =>
           q.at &&
-          `<g class="probe pr-${q.ch}" transform="translate(${q.at})"><path class="pr-lead" d="M16 -34C40 -60 60 -40 74 -70"/><path class="pr-body" d="M-3 -4L3 1L22 -28L12 -35Z"/><path class="pr-tip" d="M0 0L6 -9"/><circle class="pr-tag" cx="20" cy="-36" r="11"/><text x="20" y="-31.5" text-anchor="middle">${q.ch}</text></g>`,
+          `<g class="probe pr-${q.ch} ${q.on ? 'on' : ''}" transform="translate(${q.at})" ${E ? `data-head="${q.ch}" tabindex="0" role="button" aria-label="${tx('Probe %1. Open the oscilloscope', q.ch)}"` : ''}><path class="pr-lead" d="M16 -34C40 -60 60 -40 74 -70"/><path class="pr-body" d="M-3 -4L3 1L22 -28L12 -35Z"/><path class="pr-tip" d="M0 0L6 -9"/><circle class="pr-tag" cx="20" cy="-36" r="11"/><text x="20" y="-31.5" text-anchor="middle">${q.ch}</text>${E ? '<circle class="pr-hit" cx="18" cy="-32" r="22"/>' : ''}</g>`,
       )
       .join('')
     this.svg.innerHTML = `<defs><pattern id="${u}g" width="${G}" height="${G}" patternUnits="userSpaceOnUse">${b ? '<path class="mg" d="M0 0H20M0 0V20"/>' : '<circle class="sg" r="1.3" cx="0" cy="0"/><circle class="sg" r="1.3" cx="20" cy="0"/><circle class="sg" r="1.3" cx="0" cy="20"/><circle class="sg" r="1.3" cx="20" cy="20"/>'}</pattern>${b ? `<pattern id="${u}h" width="100" height="100" patternUnits="userSpaceOnUse"><path class="mg2" d="M0 0H100M0 0V100"/></pattern>` : ''}</defs>
@@ -449,7 +461,16 @@ class Board {
     this.paint(0)
   }
   netV(pt) {
-    const k = this.own.at.get(pt.join(','))
+    const { at, edges, pts } = this.own
+    let k = at.get(pt.join(','))
+    /* A point in the middle of a wire */
+    if (k == null)
+      k = edges.find((e) => {
+        if (e.wi < 0 || e.curve) return false
+        const [a, b] = [pts[e.a], pts[e.b]],
+          far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+        return far(a, pt) + far(pt, b) - far(a, b) < 0.01
+      })?.a
     return k == null ? null : this.sim.volt(this.own.net[k])
   }
   /* advance real seconds */

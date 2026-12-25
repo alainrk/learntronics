@@ -52,6 +52,25 @@ const FIELDS = {
   ],
 }
 
+/* Waves per second in a list of [time, volts]. Null when fewer than two waves start in it.
+   A wave starts when the voltage goes from the low third to the high third. */
+function waveRate(pts) {
+  const vs = pts.map((p) => p[1]),
+    lo = Math.min(...vs),
+    hi = Math.max(...vs),
+    starts = []
+  if (!(hi - lo > 0.02)) return null
+  let low = false
+  for (const [t, v] of pts) {
+    if (v < lo + (hi - lo) / 3) low = true
+    else if (low && v > hi - (hi - lo) / 3) {
+      low = false
+      starts.push(t)
+    }
+  }
+  return starts.length > 1 ? (starts.length - 1) / (starts[starts.length - 1] - starts[0]) : null
+}
+
 function sandboxPage(main, arg) {
   document.body.classList.add('full')
   main.innerHTML = `<h1 class="sr">${tx('Sandbox')}</h1><div class="sb">
@@ -93,6 +112,9 @@ function sandboxPage(main, arg) {
     neu = null,
     cursor = null,
     probes = [],
+    pick = null, // the probe that the person works with, 'A' or 'B'
+    win = 1, // stretches the time of the oscilloscope
+    perSq = 0, // volts per square, 0 is automatic
     saved = true,
     slot = null, // the saved circuit that this bench belongs to
     note = '',
@@ -107,6 +129,9 @@ function sandboxPage(main, arg) {
     slot = o.slot || null
     speed = o.speed || 1
     probes = ['A', 'B'].map((ch, i) => ({ ch, at: o.probes?.[i] || null }))
+    pick = null
+    win = 1
+    perSq = 0
     undo = []
     redo = []
     saved = true
@@ -211,19 +236,20 @@ function sandboxPage(main, arg) {
   let live = []
   function select(id) {
     b.sel = id
+    if (pick) pickProbe(null)
     b.draw()
     panel()
   }
   function panel() {
     const o = find(b.sel)
     live = []
-    insp.classList.toggle(tx('none'), !o)
+    insp.classList.toggle('none', !o)
     if (!o) {
       insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${esc(name)}</h2><p>${esc(note || tx('Drag parts from the drawer. Drag from a leg to draw a wire.'))}</p><div><h3 style="margin-bottom:8px">${tx('How it works')}</h3><ul><li>${tx('Select a part to change its value.')}</li><li>${tx('Click a button or switch to use it.')}</li><li>${tx('Red dashed circles are legs that are not connected.')}</li></ul></div>`
       return
     }
     if (isWire(o)) {
-      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${tx('Wire')}</h2><dl class="reads"><div class="lead"><dt>${tx('Current')}</dt><dd></dd></div><div><dt>${tx('Voltage')}</dt><dd></dd></div></dl><fieldset class="sw"><legend>${tx('Colour')}</legend>${['red', 'black', 'yellow', 'blue', 'green', 'orange'].map((c) => `<label style="background:var(--jump-${c})"><input type="radio" name="wc" value="${c}" ${o.col === c ? 'checked' : ''} aria-label="${tx(c)}"></label>`).join('')}</fieldset><div class="acts"><button class="btn" type="button" data-a="break">${icon('cut')}${o.broken ? tx('Mend the wire') : tx('Break the wire')}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}${tx('Delete')}</button></div>`
+      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${tx('Wire')}</h2><dl class="reads"><div class="lead"><dt>${tx('Current')}</dt><dd></dd></div><div><dt>${tx('Voltage')}</dt><dd></dd></div></dl><fieldset class="sw"><legend>${tx('Colour')}</legend>${['red', 'black', 'yellow', 'blue', 'green', 'orange'].map((c) => `<label style="background:var(--jump-${c})"><input type="radio" name="wc" value="${c}" ${o.col === c ? 'checked' : ''} aria-label="${tx(c)}"></label>`).join('')}</fieldset><p>${tx('Drag the round handles to make the wire longer or shorter.')}</p><div class="acts"><button class="btn" type="button" data-a="break">${icon('cut')}${o.broken ? tx('Mend the wire') : tx('Break the wire')}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}${tx('Delete')}</button></div>`
       const d = $$('dd', insp)
       live = [
         () => {
@@ -353,6 +379,7 @@ function sandboxPage(main, arg) {
       scope(true)
       b.draw()
       scopeHead()
+      persist()
       toast(tx('Probe %1 is connected.', free.ch))
     }
     if (a === 'del') remove(o.id)
@@ -442,8 +469,90 @@ function sandboxPage(main, arg) {
       if (pr.at && pr.from) {
         const i = a.indexOf(String(pr.from))
         if (i >= 0) pr.at = z[i]
+        else {
+          /* A probe on a wire stays on that wire when the wire moves */
+          const w0 = old.wires.find((w) => nearest(pr.from, [w])?.d < 0.5),
+            w = w0 && doc.wires.find((w) => w.id === w0.id)
+          if (w) pr.at = nearest(pr.from, [w]).at
+        }
       }
     changed()
+  }
+  /* Moves one end of a wire (0 is the first, 1 the last). p0 is its shape before the move */
+  function moveEnd(w, end, to, p0) {
+    let q = clone(p0)
+    if (end) q.reverse()
+    q = tidy(tidy([...corner(to, q[0], q[1][1] === q[0][1]), ...q.slice(1)]))
+    if (q.length < 2 || String(q[0]) === String(q[q.length - 1])) return
+    if (end) q.reverse()
+    if (String(q) === String(w.p)) return
+    const on = probes.filter((pr) => pr.at && nearest(pr.at, [w]).d < 0.5)
+    w.p = q
+    b.build()
+    for (const pr of on) if (b.netV(pr.at) == null) pr.at = nearest(pr.at, [w]).at
+    changed()
+  }
+  /* The handles of the selected wire. On a leg they sit a little inside, so the leg can still start a new wire */
+  function handles(board) {
+    const w = find(board.sel)
+    if (tool !== 'select' || !isWire(w)) return ''
+    const pins = legs().map(String)
+    return [0, 1]
+      .map((end) => {
+        const [p, q] = end ? [w.p[w.p.length - 1], w.p[w.p.length - 2]] : w.p,
+          L = Math.hypot(q[0] - p[0], q[1] - p[1]),
+          k = L && pins.includes(String(p)) ? Math.min(20, L * 0.35) / L : 0
+        return `<g class="w-end" data-end="${end}" tabindex="0" role="button" aria-label="${end ? tx('Last end of the wire. Arrow keys move it') : tx('First end of the wire. Arrow keys move it')}" transform="translate(${p[0] + k * (q[0] - p[0])} ${p[1] + k * (q[1] - p[1])})"><circle class="hit" r="14"/><circle class="dot" r="8"/></g>`
+      })
+      .join('')
+  }
+  /* The closest point on some wires, on the grid */
+  function nearest(q, wires) {
+    let best = null
+    for (const w of wires)
+      for (let i = 1; i < w.p.length; i++) {
+        const [r, s] = [w.p[i - 1], w.p[i]],
+          L = (s[0] - r[0]) ** 2 + (s[1] - r[1]) ** 2,
+          t = L ? Math.max(0, Math.min(1, ((q[0] - r[0]) * (s[0] - r[0]) + (q[1] - r[1]) * (s[1] - r[1])) / L)) : 0,
+          at = [r[0] + t * (s[0] - r[0]), r[1] + t * (s[1] - r[1])].map((v) => +v.toFixed(3)),
+          d = Math.hypot(at[0] - q[0], at[1] - q[1])
+        if (!best || d < best.d) best = { at, d }
+      }
+    return best
+  }
+  const legs = () => doc.parts.flatMap((p) => pinsAt(p, [p.x, p.y, p.rot || 0]))
+  /* Puts a probe on the closest leg or wire. False when there is none near */
+  function dropProbe(pr, q) {
+    const near = legs()
+        .map((at) => ({ at, d: Math.hypot(at[0] - q[0], at[1] - q[1]) }))
+        .concat(nearest(q, doc.wires) || [])
+        .sort((x, y) => x.d - y.d)[0],
+      ok = near?.d <= 30 && b.netV(near.at) != null
+    if (ok) pr.at = near.at
+    return ok
+  }
+  function moved(pr) {
+    trace.length = 0
+    b.draw()
+    scopeHead()
+    persist()
+  }
+  /* Arrow keys: jump to the next leg or wire corner in that direction */
+  function hop(pr, dir) {
+    const next = legs()
+      .concat(doc.wires.flatMap((w) => w.p))
+      .map((at) => {
+        const x = at[0] - pr.at[0],
+          y = at[1] - pr.at[1],
+          along = (x * dir[0] + y * dir[1]) / G,
+          side = Math.abs(x * dir[1] - y * dir[0]) / G
+        return { at, along, cost: along + 2 * side }
+      })
+      .filter((o) => o.along > 0)
+      .sort((x, y) => x.cost - y.cost)[0]
+    if (!next) return
+    pr.at = [...next.at]
+    moved(pr)
   }
   /* Pointer */
   const at = (e) => {
@@ -455,6 +564,24 @@ function sandboxPage(main, arg) {
     grid = (p) => [sn(p[0]), sn(p[1])]
   can.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('.board') || e.button) return
+    const head = e.target.closest('[data-head]')?.dataset.head
+    if (head) {
+      const pr = probes.find((p) => p.ch === head),
+        p = at(e)
+      if (tool === 'delete') return takeOff(head)
+      can.setPointerCapture(e.pointerId)
+      drag = { probe: pr, from: pr.at, o: [pr.at[0] - p[0], pr.at[1] - p[1]], down: [e.clientX, e.clientY] }
+      return
+    }
+    const end = e.target.closest('[data-end]')?.dataset.end
+    if (end) {
+      const w = find(b.sel),
+        p = at(e),
+        q = w.p[+end ? w.p.length - 1 : 0]
+      can.setPointerCapture(e.pointerId)
+      drag = { wire: w, end: +end, p0: clone(w.p), o: [q[0] - p[0], q[1] - p[1]], from: snap() }
+      return
+    }
     const pin = e.target.closest('[data-pin]'),
       pt = e.target.closest('[data-id]'),
       wr = e.target.closest('[data-wire]'),
@@ -506,6 +633,19 @@ function sandboxPage(main, arg) {
       return
     }
     if (!drag) return
+    if (drag.wire) {
+      const p = at(e)
+      moveEnd(drag.wire, drag.end, grid([p[0] + drag.o[0], p[1] + drag.o[1]]), drag.p0)
+      return
+    }
+    if (drag.probe) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.down[0], e.clientY - drag.down[1]) < 5) return
+      const p = at(e)
+      drag.moved = true
+      drag.probe.at = [p[0] + drag.o[0], p[1] + drag.o[1]]
+      b.draw()
+      return
+    }
     if (drag.pan) {
       const r = b.svg.getBoundingClientRect(),
         k = Math.max(drag.box[2] / r.width, drag.box[3] / r.height),
@@ -537,6 +677,29 @@ function sandboxPage(main, arg) {
       return
     }
     if (!drag) return
+    if (drag.wire) {
+      const { wire, end, p0, from } = drag
+      drag = null
+      if (String(wire.p) !== String(p0)) push(from)
+      $('#undo').disabled = !undo.length
+      $('#redo').disabled = !redo.length
+      focusEnd(end)
+      return
+    }
+    if (drag.probe) {
+      const { probe, from, moved: went } = drag
+      drag = null
+      if (went) {
+        if (!dropProbe(probe, grid(probe.at))) {
+          probe.at = from
+          toast(tx('Put the probe on a wire or on a leg.'))
+        }
+        moved(probe)
+      }
+      pickProbe(probe.ch)
+      focusHead(probe.ch)
+      return
+    }
     const o = find(drag.id)
     if (drag.pan && !drag.moved) select(null)
     if (o) {
@@ -552,14 +715,26 @@ function sandboxPage(main, arg) {
     }
     drag = null
   })
+  can.addEventListener('pointercancel', () => {
+    if (drag?.wire) {
+      drag.wire.p = drag.p0
+      drag = null
+      changed()
+    }
+    if (!drag?.probe) return
+    drag.probe.at = drag.from
+    drag = null
+    b.draw()
+  })
+  const focusEnd = (end) => b.svg.querySelector(`[data-end="${end}"]`)?.focus({ preventScroll: true })
   const finish = (q) => {
     const f = neu.from
     neu = null
     if (String(q) !== String(f)) addWire(corner(f, q))
     else b.draw()
   }
-  function overlay() {
-    let s = ''
+  function overlay(board) {
+    let s = handles(board)
     if (neu)
       s += `<path class="w-new" d="${pathOf(corner(neu.from, neu.to))}"/><circle class="cur" r="9" cx="${neu.to[0]}" cy="${neu.to[1]}"/>`
     if (cursor && tool === 'wire')
@@ -624,7 +799,30 @@ function sandboxPage(main, arg) {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    const head = document.activeElement?.closest?.('.board [data-head]')?.dataset.head
     const dir = { arrowleft: [-G, 0], arrowright: [G, 0], arrowup: [0, -G], arrowdown: [0, G] }[k]
+    const end = document.activeElement?.closest?.('.board [data-end]')?.dataset.end
+    if (end && dir && isWire(o)) {
+      e.preventDefault()
+      const q = o.p[+end ? o.p.length - 1 : 0],
+        s = snap()
+      moveEnd(o, +end, [q[0] + dir[0], q[1] + dir[1]], clone(o.p))
+      if (snap() !== s) push(s)
+      $('#undo').disabled = !undo.length
+      $('#redo').disabled = !redo.length
+      return
+    }
+    if (head && (dir || ['enter', ' ', 'delete', 'backspace'].includes(k))) {
+      e.preventDefault()
+      if (dir)
+        hop(
+          probes.find((p) => p.ch === head),
+          dir,
+        )
+      else if (k === 'enter' || k === ' ') pickProbe(head)
+      else takeOff(head)
+      return
+    }
     if (tool === 'wire' && (dir || k === 'enter') && !e.target.closest('button')) {
       e.preventDefault()
       cursor =
@@ -646,7 +844,10 @@ function sandboxPage(main, arg) {
         neu = null
         b.draw()
       } else if (tool !== 'select') setTool('select')
-      else select(null)
+      else {
+        select(null)
+        if (head) focusHead(head)
+      }
       $('#draw').classList.remove('open')
       return
     }
@@ -816,7 +1017,7 @@ function sandboxPage(main, arg) {
   const trace = []
   let scopeOn = store.get('scope', innerWidth > 700),
     wtxt = ''
-  const T = () => 2.5 * speed
+  const T = () => 2.5 * speed * win
   function sample(s) {
     const l = trace[trace.length - 1]
     if (l && s.t - l[0] < T() / 500 && s.t >= l[0]) return
@@ -831,24 +1032,87 @@ function sandboxPage(main, arg) {
     $('#scopeB').setAttribute('aria-pressed', on)
   }
   $('#scopeB').onclick = () => scope(!scopeOn)
+  const focusHead = (ch) => b.svg.querySelector(`[data-head="${ch}"]`)?.focus({ preventScroll: true })
+  /* Working with a probe: the oscilloscope opens with its controls */
+  function pickProbe(ch) {
+    pick = ch
+    if (ch) {
+      scopeOn = true
+      b.sel = null
+      panel()
+    }
+    scopeHead()
+    b.draw()
+  }
+  function takeOff(ch) {
+    probes.find((p) => p.ch === ch).at = null
+    if (pick === ch) pick = null
+    b.draw()
+    scopeHead()
+    persist()
+  }
+  /* A first place for a probe: a leg that is not on 0 V and has no other probe */
+  function putOn(ch) {
+    const taken = probes.map((p) => String(p.at)),
+      free = legs().filter((q) => !taken.includes(String(q))),
+      at = free.find((q) => Math.abs(b.netV(q) || 0) > 0.05) || free[0]
+    if (!at) return toast(tx('Put a part on the bench first.'))
+    const pr = probes.find((p) => p.ch === ch)
+    pr.at = at
+    moved(pr)
+    pickProbe(ch)
+    focusHead(ch)
+  }
   let sc = {}
   function scopeHead() {
+    const f = document.activeElement?.closest?.('#scope')
+      ? document.activeElement.id || document.activeElement.dataset.pick
+      : null
+    for (const p of probes) p.on = p.ch === pick
+    const chip = (p) =>
+      `<span class="ch ${p.ch.toLowerCase()}"><button type="button" data-pick="${p.ch}" aria-pressed="${p.ch === pick}" aria-label="${tx('Work with probe %1', p.ch)}" title="${tx('Work with probe %1', p.ch)}"><b>${p.ch}</b></button>${p.at ? `<span>${tx('highest')} <span class="val" data-m="${p.ch}"></span></span><button class="btn quiet icon" style="margin:0" type="button" data-un="${p.ch}" aria-label="${tx('Take probe %1 off', p.ch)}">${icon('x')}</button>` : `<span>${tx('not connected')}</span>`}</span>`
+    const times = [0.2, 0.4, 1, 2, 4],
+      levels = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20]
+    const work = pick
+      ? `<div class="scope-w"><label>${tx('Time per square')}<select class="field" id="scT">${times.map((x) => `<option value="${x}" ${x === win ? 'selected' : ''}>${fmt(0.25 * speed * x, 's')}</option>`).join('')}</select></label><label>${tx('Volts per square')}<select class="field" id="scV"><option value="0">${tx('Automatic')}</option>${levels.map((x) => `<option value="${x}" ${x === perSq ? 'selected' : ''}>${fmt(x, 'V')}</option>`).join('')}</select></label><dl>${[
+          ['now', tx('Probe %1 now', pick)],
+          ['low', tx('Lowest')],
+          ['high', tx('Highest')],
+          ['freq', tx('Waves per second')],
+        ]
+          .map(([k, l]) => `<div><dt>${l}</dt><dd class="val" data-r="${k}"></dd></div>`)
+          .join('')}</dl><p>${tx('Drag the head of the probe to another wire or leg.')}</p></div>`
+      : ''
+    $('#scope').classList.toggle('work', !!pick)
     $('#scope').innerHTML =
-      `<div class="scope-h"><h2>${tx('Oscilloscope')}</h2>${probes.map((p) => `<span class="ch ${p.ch.toLowerCase()}"><b>${p.ch}</b>${p.at ? `<span>${tx('highest')} <span class="val" data-m="${p.ch}"></span></span><button class="btn quiet icon" style="margin:0" type="button" data-un="${p.ch}" aria-label="${tx('Take probe %1 off', p.ch)}">${icon('x')}</button>` : `<span>${tx('not connected')}</span>`}</span>`).join('')}<span class="val" id="scale"></span><button class="btn quiet icon" type="button" id="scX" aria-label="${tx('Close the oscilloscope')}">${icon('down')}</button></div>${probes.some((p) => p.at) ? `<svg class="tr" role="img" aria-label="${tx('Voltage over time for each probe')}"></svg>` : `<p style="padding:8px 14px 20px;margin:0">${tx('Pick a part, then use “Connect to the oscilloscope” to see how its voltage moves.')}</p>`}`
+      `<div class="scope-h"><h2>${tx('Oscilloscope')}</h2>${probes.map(chip).join('')}<span class="val" id="scale"></span><button class="btn quiet icon" type="button" id="scX" aria-label="${tx('Close the oscilloscope')}">${icon('down')}</button></div>${work}${probes.some((p) => p.at) ? `<svg class="tr" role="img" aria-label="${tx('Voltage over time for each probe')}"></svg>` : `<p style="padding:8px 14px 20px;margin:0">${tx('Click A or B to put a probe on the circuit and see how the voltage moves.')}</p>`}`
     sc = {
       svg: $('#scope .tr'),
       scale: $('#scale'),
       m: Object.fromEntries($$('#scope [data-m]').map((x) => [x.dataset.m, x])),
+      r: Object.fromEntries($$('#scope [data-r]').map((x) => [x.dataset.r, x])),
     }
-    $('#scX').onclick = () => scope(false)
-    $$('#scope [data-un]').forEach(
+    $('#scX').onclick = () => {
+      if (pick) pickProbe(null)
+      scope(false)
+    }
+    $$('#scope [data-un]').forEach((x) => (x.onclick = () => takeOff(x.dataset.un)))
+    $$('#scope [data-pick]').forEach(
       (x) =>
         (x.onclick = () => {
-          probes.find((p) => p.ch === x.dataset.un).at = null
-          b.draw()
-          scopeHead()
+          const ch = x.dataset.pick
+          if (!probes.find((p) => p.ch === ch).at) putOn(ch)
+          else pickProbe(pick === ch ? null : ch)
         }),
     )
+    if (pick) {
+      $('#scT').onchange = (e) => {
+        win = +e.target.value
+        trace.length = 0
+      }
+      $('#scV').onchange = (e) => (perSq = +e.target.value)
+    }
+    if (f) (document.getElementById(f) || $(`#scope [data-pick="${f}"]`))?.focus({ preventScroll: true })
     scope(scopeOn)
   }
   let tick = 0
@@ -869,12 +1133,12 @@ function sandboxPage(main, arg) {
     }
     if (!scopeOn || !sc.svg || tick % 2) return
     const w = sc.svg.clientWidth,
-      h = 172,
+      h = sc.svg.clientHeight,
       all = trace.flatMap((r) => [r[1], r[2]]).filter((v) => v != null),
       mx = Math.max(0.05, ...all),
       mn = Math.min(0, ...all),
       need = Math.max(mx / 3.4, -mn / (mn < -0.02 ? 3.4 : 99)),
-      div = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find((d) => d >= need * 0.999) || 20,
+      div = perSq || [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find((d) => d >= need * 0.999) || 20,
       half = mn < -0.02,
       sq = half ? h / 8 : h / 5,
       zero = half ? h / 2 : h - sq * 0.7,
@@ -894,6 +1158,24 @@ function sandboxPage(main, arg) {
       }
       if (sc.m[p.ch] && pts.length) sc.m[p.ch].textContent = volts(Math.max(...pts.map((r) => r[i + 1])))
     })
+    if (pick) {
+      const i = probes.findIndex((p) => p.ch === pick) + 1,
+        pts = trace.filter((r) => r[i] != null),
+        vs = pts.map((r) => r[i]),
+        hz = b.coarse ? null : waveRate(pts.map((r) => [r[0], r[i]]))
+      const show = vs.length
+        ? {
+            now: volts(vs[vs.length - 1]),
+            low: volts(Math.min(...vs)),
+            high: volts(Math.max(...vs)),
+            freq: hz ? fmt(hz, 'Hz', 2) : tx('none seen'),
+          }
+        : {}
+      for (const k in sc.r) {
+        const x = show[k] || tx('none seen')
+        if (sc.r[k].textContent !== x) sc.r[k].textContent = x
+      }
+    }
     sc.svg.innerHTML = g + `<path class="zero" d="M0 ${zero}H${w}"/><text x="6" y="${zero - 5}">0 V</text>`
     const st = tx('%1 and %2 per square', fmt(T() / 10, 's'), fmt(div, 'V'))
     if (sc.scale.textContent !== st) sc.scale.textContent = st
@@ -1017,4 +1299,4 @@ function sandboxPage(main, arg) {
   }
 }
 
-export { sandboxPage }
+export { sandboxPage, waveRate }

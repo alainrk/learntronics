@@ -213,3 +213,119 @@ it.concurrent('asks before it replaces another saved circuit', async () => {
   expect(p.errors).toEqual([])
   await p.context().close()
 })
+
+const head = (p, ch) =>
+  p.evaluate((ch) => {
+    const r = document.querySelector(`[data-head=${ch}] .pr-tag`).getBoundingClientRect()
+    return [r.x + r.width / 2, r.y + r.height / 2]
+  }, ch)
+
+it.concurrent('a click on a probe head opens the oscilloscope with its controls', async () => {
+  const p = await open('sandbox-smooth')
+  await p.click('#scX')
+  expect(await p.locator('#scope').isVisible()).toBe(false)
+  await p.mouse.click(...(await head(p, 'A')))
+  await see(p, '[data-r=freq]', '2 Hz')
+  await see(p, '[data-r=high]', /^(5\.9|6\.0) V$/)
+  await p.selectOption('#scT', '2')
+  await p.selectOption('#scV', '5')
+  await see(p, '#scale', '500 ms and 5 V per square')
+  // The other head, from the list above the picture
+  await p.click('[data-pick=B]')
+  await see(p, '.scope-w dt', 'Probe B now')
+  await p.click('[data-un=B]')
+  expect(await count(p, '[data-head]')).toBe(1)
+  await p.click('[data-pick=B]')
+  expect(await count(p, '[data-head]')).toBe(2)
+  // A part takes the panel back
+  await p.focus('[data-id=R1]')
+  await p.keyboard.press('Enter')
+  expect(await count(p, '.scope-w')).toBe(0)
+  expect(p.errors).toEqual([])
+  await p.context().close()
+})
+
+it.concurrent('a probe can be dragged to a wire, and goes back when there is none', async () => {
+  const p = await open('sandbox-smooth')
+  const at = async () => (await stored(p, 'current'))?.probes[0]
+  const drag = async (x, y) => {
+    const [a, b] = await head(p, 'A')
+    await p.mouse.move(a, b)
+    await p.mouse.down()
+    await p.mouse.move(a + x, b + y, { steps: 6 })
+    await p.mouse.up()
+  }
+  const k = await p.evaluate(() => document.querySelector('#can .board').getScreenCTM().a)
+  await drag(160 * k, 0)
+  expect(await at()).toEqual([260, 120])
+  await see(p, '[data-r=now]', /V$/)
+  await drag(0, -90 * k)
+  expect(await at()).toEqual([260, 120])
+  await p.keyboard.press('ArrowLeft')
+  expect((await at())[0]).toBeLessThan(260)
+  expect(await p.evaluate('document.activeElement.dataset.head')).toBe('A')
+  expect(p.errors).toEqual([])
+  await p.context().close()
+})
+
+it.concurrent('the ends of a selected wire can be moved', async () => {
+  const p = await open('sandbox')
+  await p.evaluate(() => {
+    const doc = {
+      parts: [{ id: 'B1', type: 'battery', x: 100, y: 100, rot: 0, value: 9 }],
+      wires: [
+        {
+          id: 'W1',
+          p: [
+            [200, 200],
+            [300, 200],
+            [300, 300],
+          ],
+        },
+      ],
+    }
+    localStorage.setItem('lt.current', JSON.stringify({ doc, name: 'Wire', speed: 1 }))
+  })
+  await goTo(p, 'home')
+  await goTo(p, 'sandbox')
+  const wire = async () => (await stored(p, 'current')).doc.wires[0].p
+  expect(await count(p, '[data-end]')).toBe(0)
+  await p.focus('[data-wire=W1]')
+  await p.keyboard.press('Enter')
+  expect(await count(p, '[data-end]')).toBe(2)
+  const drag = async (end, x, y) => {
+    const [a, b, k] = await p.evaluate((end) => {
+      const r = document.querySelector(`[data-end="${end}"]`).getBoundingClientRect()
+      return [r.x + r.width / 2, r.y + r.height / 2, document.querySelector('#can .board').getScreenCTM().a]
+    }, end)
+    await p.mouse.move(a, b)
+    await p.mouse.down()
+    await p.mouse.move(a + x * k, b + y * k, { steps: 6 })
+    await p.mouse.up()
+  }
+  // Shorter, then longer with a bend
+  await drag(0, 40, 0)
+  expect(await wire()).toEqual([
+    [240, 200],
+    [300, 200],
+    [300, 300],
+  ])
+  await drag(1, 40, 40)
+  expect(await wire()).toEqual([
+    [240, 200],
+    [300, 200],
+    [300, 340],
+    [340, 340],
+  ])
+  await p.keyboard.press('ArrowRight')
+  expect((await wire()).at(-1)).toEqual([360, 340])
+  expect(await p.evaluate('document.activeElement.dataset.end')).toBe('1')
+  for (let i = 0; i < 3; i++) await p.click('#undo')
+  expect(await wire()).toEqual([
+    [200, 200],
+    [300, 200],
+    [300, 300],
+  ])
+  expect(p.errors).toEqual([])
+  await p.context().close()
+})

@@ -60,13 +60,17 @@ Uses the full window. Parts drawer 256 px, canvas, part panel 304 px, oscillosco
 | Select                 | Click                                 | Tab to it, then Enter                 |
 | Move                   | Drag. Wires follow                    | Arrow keys, 20 px each                |
 | Draw a wire            | Drag from a leg, or use the wire tool | W, arrow keys, Enter to start and end |
+| Change a wire          | Select it, then drag a round handle   | Tab to a handle, then arrow keys      |
 | Rotate                 | Rotate tool                           | R                                     |
 | Delete                 | Delete tool                           | Delete or Backspace                   |
 | Undo, redo             | Buttons                               | Ctrl Z, Ctrl Y or Ctrl Shift Z        |
 | Use a switch or button | Click, or hold a button               | Enter while it is selected            |
+| Work with a probe      | Click its head, A or B                | Tab to it, then Enter                 |
+| Move a probe           | Drag its head to a wire or a leg      | Arrow keys, to the next leg or corner |
 | Stop                   |                                       | Escape                                |
 
 - **Empty:** a card on the mat with "Start with an LED" and "See all examples".
+- **Working with a probe:** the oscilloscope opens with time and volts per square, and the lowest, highest and present voltage. The head gets a dashed ring.
 - **Loose leg:** red dashed circle.
 - **Warnings:** the two most important at the top of the canvas. One on small windows. LED warnings come first.
 - **Saving:** the circuit on the bench is always kept. Named circuits are in the "Circuits" window. Opening another circuit keeps unsaved work in that list as "Not saved: name".
