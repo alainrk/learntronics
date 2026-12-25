@@ -29,14 +29,39 @@ if (lang !== 'en') {
   }
   $$('[aria-label]').forEach((e) => e.setAttribute('aria-label', tx(e.getAttribute('aria-label'))))
 }
-/* Language: the page loads again, so every text is made in the new one */
-$$('.lang button').forEach((b) => {
-  b.setAttribute('aria-pressed', b.lang === lang)
+/* Language: one flag that opens the list. The page loads again, so every text is made in the new one */
+const langBtn = $('#lang'),
+  langs = $('#langs')
+const openLangs = (open) => {
+  langs.hidden = !open
+  langBtn.setAttribute('aria-expanded', open)
+}
+$$('button', langs).forEach((b) => {
+  if (b.lang === lang) {
+    b.setAttribute('aria-current', 'true')
+    langBtn.innerHTML = $('svg', b).outerHTML
+    langBtn.title = b.title
+    langBtn.setAttribute('aria-label', `${tx('Language')}: ${b.title}`)
+  }
   b.onclick = () => {
+    openLangs(false)
+    langBtn.focus()
     if (b.lang === lang) return
     if (store.set('lang', b.lang)) location.reload()
     else toast(tx('This browser does not let us save, so the language cannot change.'))
   }
+})
+langBtn.onclick = () => openLangs(langs.hidden)
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.lang')) openLangs(false)
+})
+$('.lang').addEventListener('focusout', (e) => {
+  if (e.relatedTarget && !e.relatedTarget.closest('.lang')) openLangs(false)
+})
+$('.lang').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || langs.hidden) return
+  openLangs(false)
+  langBtn.focus()
 })
 let leave = null
 function route() {

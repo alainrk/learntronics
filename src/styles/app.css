@@ -179,30 +179,54 @@ small {
   background: light-dark(#fff7, #fff1);
 }
 .lang {
-  display: flex;
-  border: 2px solid light-dark(#22302b66, #f5ede166);
-  border-radius: var(--radius);
-  overflow: clip;
+  position: relative;
 }
 .lang button {
-  min-width: 44px;
-  min-height: calc(var(--target) - 4px);
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--target);
   background: none;
   border: 0;
+  border-radius: var(--radius);
   cursor: pointer;
 }
-.lang button:hover {
+#lang {
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+  border: 2px solid light-dark(#22302b66, #f5ede166);
+}
+#lang:hover {
   background: light-dark(#fff7, #fff1);
 }
-.lang button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--surface);
+#langs {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 6px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-up);
+}
+#langs button {
+  width: 100%;
+  padding: 0 16px 0 10px;
+  color: var(--ink);
+}
+#langs button:hover {
+  background: var(--surface-2);
+}
+#langs [aria-current] {
+  background: var(--accent-soft);
   font-weight: 700;
 }
-.lang button:focus-visible {
-  outline-offset: -5px;
-  outline-color: currentColor;
+.lang svg {
+  flex: none;
+  border-radius: 2px;
+  /* Keeps the white of a flag visible on a light background */
+  box-shadow: 0 0 0 1px #0005;
 }
 .foot {
   display: flex;
@@ -2028,9 +2052,6 @@ dialog::backdrop {
   }
   .lang {
     margin-left: auto;
-  }
-  .lang button {
-    min-height: 44px;
   }
   .lamp span {
     display: none;

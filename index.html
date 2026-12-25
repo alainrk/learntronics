@@ -17,7 +17,13 @@
     <a href="#projects" data-nav="projects project"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg><span>Projects</span></a>
     <a href="#glossary" data-nav="glossary"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>Glossary</span></a>
   </nav>
-  <div class="lang" role="group" aria-label="Language"><button type="button" lang="en" aria-label="English">EN</button><button type="button" lang="it" aria-label="Italiano">IT</button></div>
+  <div class="lang">
+    <button type="button" id="lang" aria-label="Language" aria-expanded="false" aria-controls="langs"></button>
+    <div id="langs" hidden>
+      <button type="button" lang="en" title="English"><svg width="27" height="18" viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40M60 0 0 40"/><path stroke="#c8102e" stroke-width="3" d="m0 0 60 40M60 0 0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg><span>English</span></button>
+      <button type="button" lang="it" title="Italiano"><svg width="27" height="18" viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path fill="#009246" d="M0 0h20v40H0z"/><path fill="#ce2b37" d="M40 0h20v40H40z"/></svg><span>Italiano</span></button>
+    </div>
+  </div>
   <button class="lamp" id="lamp" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-lamp"/></svg><span>Dark mode</span></button>
 </header>
 <main id="main" tabindex="-1"></main>

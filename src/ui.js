@@ -221,7 +221,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('.gloss')
   if ((pop && !e.target.closest('.pop')) || e.target.closest('.pop .btn')) {
     const same = pop?.by === b
-    closePop(!b)
+    /* Focus goes back to the word, but not when the click was on another control */
+    closePop(!!e.target.closest('.pop') || !e.target.closest('a, button, input, select, textarea'))
     if (same) return
   }
   if (!b) return

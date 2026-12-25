@@ -2,7 +2,7 @@
 
 Designed at 1440 px. Home, lesson and projects are also designed at 390 px. All others work there too.
 
-Every screen is in English and Italian. The EN and IT buttons in the header save the choice and load the page again. On a first visit the language of the browser decides. See `docs/WRITING.md`.
+Every screen is in English and Italian. The flag in the header opens the list of languages. A choice is saved and the page loads again. On a first visit the language of the browser decides. See `docs/WRITING.md`.
 
 | Route                         | Screen                                                                               | Code                          |
 | ----------------------------- | ------------------------------------------------------------------------------------ | ----------------------------- |
