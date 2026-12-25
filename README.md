@@ -2,6 +2,8 @@
 
 Learn electronics from zero to serious hobbyist, with a live circuit in every topic.
 
+**Open it: [learntronics.alaindichiappari.dev](https://learntronics.alaindichiappari.dev)**
+
 ```sh
 pnpm install
 pnpm dev            # open the app

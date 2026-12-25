@@ -192,6 +192,10 @@ small {
   display: inline-flex;
   align-items: center;
 }
+.foot .gh {
+  min-width: 32px;
+  justify-content: center;
+}
 .foot span {
   margin-left: auto;
 }
@@ -1984,6 +1988,9 @@ dialog::backdrop {
   }
   .foot a {
     min-height: 44px;
+  }
+  .foot .gh {
+    min-width: 44px;
   }
   .sb-insp > a {
     min-height: 44px;
