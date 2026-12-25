@@ -85,6 +85,9 @@ main:focus {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.val.long {
+  white-space: normal;
+}
 .sr {
   position: absolute;
   width: 1px;
@@ -2118,4 +2121,58 @@ dialog::backdrop {
   text-align: left;
   padding: 10px 12px 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+/* Lesson oscilloscope and programs */
+.waves {
+  border-top: 1px solid var(--line);
+}
+.waves svg.tr {
+  display: block;
+  width: 100%;
+  height: 170px;
+  background: var(--scope);
+}
+.waves svg.tr path {
+  vector-effect: non-scaling-stroke;
+}
+.code {
+  font: 500 0.95rem/1.55 var(--font-value);
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 0;
+  overflow: auto;
+  tab-size: 2;
+  white-space: pre;
+}
+.editor {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+.editor label {
+  font-weight: 700;
+}
+.editor textarea {
+  width: 100%;
+  resize: vertical;
+}
+.editor .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.serial {
+  border-top: 1px solid var(--line);
+  padding: 12px 14px;
+}
+.serial h3 {
+  font-size: var(--text-l);
+  margin-bottom: 8px;
+}
+.serial .code {
+  height: 150px;
 }

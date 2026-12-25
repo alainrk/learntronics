@@ -1,5 +1,5 @@
 import { LEAD, LEADSYM, PARTNAME, PIN, bench, boxOf, symWrap, symbol } from './parts.js'
-import { Sim, fmt, health, solve } from './sim.js'
+import { PWM, Sim, fmt, health, isPwm, solve } from './sim.js'
 
 /* Board: draws one circuit in bench or schematic view and keeps it live.
    doc = {parts:[{id,type,x,y,rot,...values}], wires:[{id,p:[[x,y],...],col,broken}], bench?:{pos,wires,breadboard}}
@@ -97,6 +97,22 @@ function geometry(parts, posOf, wires) {
     })
   return { pts, edges, pins, net, nets: ids.size, at }
 }
+/* Give wires a colour: red for plus, black for minus, others in turn */
+function colourWires(doc) {
+  doc.wires.forEach(
+    (w, i) => (w.col = w.col || ['red', 'yellow', 'green', 'blue', 'orange', 'black', 'yellow', 'black'][i % 8]),
+  )
+  const g = geometry(doc.parts, (p) => [p.x, p.y, p.rot || 0], doc.wires),
+    B = doc.parts.find((p) => p.type === 'battery')
+  if (B)
+    doc.wires.forEach((w) => {
+      const k = g.net[g.at.get(w.p[0].join(','))]
+      if (k === g.net[g.pins[B.id][0]]) w.col = 'red'
+      else if (k === g.net[g.pins[B.id][1]]) w.col = 'black'
+      else if (w.col === 'red' || w.col === 'black') w.col = 'green'
+    })
+  return doc
+}
 /* Share out the current in each wire: treat every wire piece as the same tiny resistance. */
 function wireCurrents(g, sim, parts) {
   const n = g.pts.length
@@ -162,9 +178,18 @@ const valueText = (p) =>
       inductor: () => fmt(p.value, 'H'),
       led: () => p.color + ' LED',
       source: () => fmt(p.freq, 'Hz'),
+      zener: () => fmt(p.value, 'V'),
+      gate: () => (p.kind || 'and').toUpperCase(),
     })[p.type] || (() => '')
   )()
 const DOT = (v) => Math.min(260, 330 * Math.sqrt(Math.abs(v))) /* px per second */
+/* How many steps to simulate for a span of seconds with a wave of f Hz. The limit keeps the page quick.
+   coarse: too few steps for each wave, so the readings are wrong. Pulses of pins only add steps:
+   their readings are averages, so they never count as coarse. */
+const stepPlan = (span, f, least = 24, fastest = f) => {
+  const n = Math.min(300, Math.max(least, Math.ceil(span * fastest * 48)))
+  return { n, coarse: n / (span * f) < 30 }
+}
 
 class Board {
   constructor(host, doc, opt = {}) {
@@ -192,7 +217,7 @@ class Board {
         const g = e.target.closest('[data-id]')
         if (g) {
           e.preventDefault()
-          this.flip(g.dataset.id)
+          if (!e.repeat) this.flip(g.dataset.id)
         }
       }
     })
@@ -263,7 +288,9 @@ class Board {
       bb = b && d.bench?.breadboard,
       [X, Y, W, H] = this.box,
       u = this.uid,
-      E = this.opt.edit
+      E = this.opt.edit,
+      f = this.svg.contains(document.activeElement) && document.activeElement.closest('[data-id],[data-wire]'),
+      focused = f && (f.dataset.id ? `[data-id="${f.dataset.id}"]` : `[data-wire="${f.dataset.wire}"]`)
     this.g =
       b && d.bench
         ? geometry(d.parts, (p) => this.pos(p), this.wires)
@@ -334,11 +361,13 @@ class Board {
                 ? 34
                 : p.type === 'battery'
                   ? 42
-                  : p.type === 'source'
-                    ? 40
-                    : p.type === 'ldr'
-                      ? 42
-                      : 32
+                  : p.type === 'gate'
+                    ? 62
+                    : p.type === 'source'
+                      ? 40
+                      : p.type === 'ldr'
+                        ? 42
+                        : 32
             return v && !b && p.type === 'led'
               ? `<text class="lbl" text-anchor="end" x="${x - 26}" y="${y + 5}">${t}</text>`
               : v
@@ -401,6 +430,8 @@ class Board {
               .join('')
           : ''
       }${flows}</g>${joints}<g>${parts.map((p) => p.over).join('')}</g><g class="arrows"></g>${loose}${lab}<g class="vs"></g>${probes}${this.opt.overlay?.(this) || ''}`
+    /* The old elements are gone, so put the focus back on the same part or wire */
+    if (focused) this.svg.querySelector(focused)?.focus({ preventScroll: true })
     this.eEls = [...this.svg.querySelectorAll('[data-e]')].map((el) => ({ el, e: g.edges[el.dataset.e] }))
     this.pEls = [...this.svg.querySelectorAll('.flow[data-p]')].map((el) => ({ el, id: el.dataset.p }))
     this.wEls = [...this.svg.querySelectorAll('.w-core[data-w]')].map((el) => ({ el, w: this.wires[el.dataset.w] }))
@@ -420,30 +451,47 @@ class Board {
   /* advance real seconds */
   step(dt) {
     const P = this.doc.parts,
-      dyn = P.some((p) => ['cap', 'ecap', 'inductor', 'source'].includes(p.type)),
+      pulses = P.some(isPwm),
+      logic = P.some((p) => ['gate', 'timer', 'dff'].includes(p.type)),
+      dyn = pulses || logic || P.some((p) => ['cap', 'ecap', 'inductor', 'source'].includes(p.type)),
       span = dt * this.speed
-    let n = 1
+    let n = 1,
+      coarse = false
     if (dyn) {
       const f = Math.max(1, ...P.filter((p) => p.type === 'source').map((p) => p.freq))
-      n = Math.min(300, Math.max(24, Math.ceil(span * f * 48)))
+      ;({ n, coarse } = stepPlan(span, f, logic ? 60 : 24, pulses ? Math.max(f, PWM) : f))
     }
+    /* Change only after 20 frames that agree, so one late frame does not flash a warning */
+    this.agree = coarse === !!this.coarse ? 0 : (this.agree || 0) + 1
+    if (this.agree >= 20) this.coarse = coarse
     const h = Math.max(span / n, 1e-9)
+    /* With fast pulses one moment says little, so take the average of all steps */
+    const sum = pulses && P.map(() => ({ i: 0, p: 0, v: 0 }))
     for (let i = 0; i < n; i++) {
       this.sim.step(h)
+      if (sum)
+        P.forEach((p, j) => {
+          const s = this.sim.s[p.id]
+          sum[j].i += (p.type === 'led' ? Math.max(0, s.I[0]) : Math.max(...s.I.map(Math.abs))) / n
+          sum[j].p += Math.abs(s.P || 0) / n
+          sum[j].v += (s.V || 0) / n
+        })
       if (this.onsample) this.onsample(this.sim)
     }
     const k = dt ? Math.min(1, dt * 8) : 1
-    for (const p of P) {
+    P.forEach((p, n) => {
       const s = this.sim.s[p.id],
+        m = sum?.[n],
         q = this.q[p.id] || (this.q[p.id] = { i: 0, p: 0, v: 0 }),
         i = Math.max(...s.I.map(Math.abs))
       const j = p.type === 'led' ? Math.max(0, s.I[0]) : i,
         kk = dyn ? k : 1
-      q.i += (j - q.i) * kk
-      q.p += (Math.abs(s.P || 0) - q.p) * kk
-      q.v += ((s.V || 0) - q.v) * kk
+      q.i += ((m ? m.i : j) - q.i) * kk
+      q.p += ((m ? m.p : Math.abs(s.P || 0)) - q.p) * kk
+      q.v += ((m ? m.v : s.V || 0) - q.v) * kk
+      q.sup = s.sup
       q.warn = health(p, q)
-    }
+    })
     this.warns = P.filter((p) => this.q[p.id].warn)
       .sort((a, b) => (b.type === 'led') - (a.type === 'led'))
       .map((p) => ({ p, text: this.q[p.id].warn }))
@@ -568,7 +616,10 @@ class Board {
   }
   /* Run ahead so a page opens with a settled picture */
   settle(sec = 0.6) {
-    for (let i = 0; i < 30; i++) this.step(sec / 30 / this.speed)
+    const f = Math.max(0, ...this.doc.parts.filter((p) => p.type === 'source').map((p) => p.freq)),
+      total = f ? Math.min(sec, 150 / f) : sec,
+      span = f ? Math.min(total / 30, 5 / f) : total / 30
+    for (let t = 0; t < total; t += span) this.step(span / this.speed)
     this.paint(0)
   }
   stop() {
@@ -601,4 +652,4 @@ requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop)
 })
 
-export { G, pinsAt, motion, flowMode, setFlow, geometry, pathOf, volts, amps, watts, Board }
+export { G, colourWires, pinsAt, motion, flowMode, setFlow, geometry, pathOf, volts, amps, watts, stepPlan, Board }

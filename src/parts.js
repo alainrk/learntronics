@@ -70,6 +70,42 @@ const PIN = {
     [0, -40],
     [0, 40],
   ],
+  pnp: [
+    [-40, 0],
+    [20, 40],
+    [20, -40],
+  ],
+  zener: [
+    [-40, 0],
+    [40, 0],
+  ],
+  gate: [
+    [-40, -20],
+    [-40, 20],
+    [40, 0],
+    [0, -40],
+    [0, 40],
+  ],
+  timer: [
+    [-40, 20],
+    [-40, -20],
+    [-40, 0],
+    [40, 0],
+    [0, -40],
+    [0, 40],
+  ],
+  dff: [
+    [-40, -20],
+    [-40, 20],
+    [40, -20],
+    [40, 20],
+    [0, -40],
+    [0, 40],
+  ],
+  pin: [
+    [-40, 0],
+    [40, 0],
+  ],
   ground: [[0, 0]],
 }
 const PINNAME = {
@@ -81,6 +117,12 @@ const PINNAME = {
   npn: ['base', 'collector', 'emitter'],
   mosfet: ['gate', 'drain', 'source'],
   opamp: ['input −', 'input +', 'output', 'supply +', 'supply −'],
+  pnp: ['base', 'collector', 'emitter'],
+  zener: ['anode', 'cathode (stripe)'],
+  gate: ['input A', 'input B', 'output', 'supply +', 'supply −'],
+  timer: ['trigger', 'threshold', 'discharge', 'output', 'supply +', 'supply −'],
+  dff: ['data', 'clock', 'output Q', 'output not Q', 'supply +', 'supply −'],
+  pin: ['pin', 'GND'],
   source: ['signal', 'return'],
   ground: ['ground'],
 }
@@ -92,6 +134,11 @@ const BOX = {
   npn: [-40, -40, 64, 80],
   mosfet: [-40, -40, 64, 80],
   opamp: [-44, -44, 88, 88],
+  gate: [-44, -44, 88, 88],
+  timer: [-44, -44, 88, 88],
+  dff: [-44, -44, 88, 88],
+  pnp: [-40, -40, 64, 80],
+  pin: [-40, -28, 80, 56],
   ground: [-20, -10, 40, 46],
   ecap: [-40, -28, 80, 56],
   source: [-40, -30, 80, 60],
@@ -110,6 +157,8 @@ const LEAD = {
   button: 16,
   switch: 16,
   ldr: 18,
+  zener: 24,
+  pin: 10,
   source: 12,
 }
 const LEADSYM = {
@@ -124,6 +173,8 @@ const LEADSYM = {
   switch: 22,
   ldr: 20,
   source: 20,
+  zener: 28,
+  pin: 14,
 }
 
 const LEDC = {
@@ -162,6 +213,17 @@ const bandCol = (e) => (e === -1 ? '#c9a03c' : e === -2 ? '#b9bfc2' : BAND[e] ||
 const leg = (d, c = '#b4babd') =>
   `<path d="${d}" fill="none" stroke="#6d7376" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
 const shade = (x, y, rx, ry = 5) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#0b1c18" opacity=".28"/>`
+
+/* A chip with eight legs. `wires` are thin wires from the grid to the legs. */
+const chip = (wires, name) => {
+  const w = (d) =>
+    `<path d="${d}" fill="none" stroke="#1e2d28" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9b178" stroke-width="3" stroke-linecap="round"/>`
+  return {
+    u: wires.map(w).join(''),
+    o: `${shade(3, 34, 20, 4)}${[-26, -9, 9, 26].map((y) => `<rect x="-26" y="${y - 3}" width="9" height="6" rx="1" fill="#c3c9cb"/><rect x="17" y="${y - 3}" width="9" height="6" rx="1" fill="#c3c9cb"/>`).join('')}<rect x="-19" y="-33" width="38" height="66" rx="3" fill="#26292a"/><path d="M-6 -33A6 6 0 0 0 6 -33Z" fill="#565d5f"/><circle cx="-12" cy="-25" r="2.5" fill="#7c8587"/><rect x="-16" y="-31" width="3" height="62" fill="#fff" opacity=".14"/><text transform="translate(4 0) rotate(-90)" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="11" fill="#e9eeee">${name}</text>`,
+  }
+}
+const pinName = (p) => (p.n == null ? 'PIN' : p.n > 13 ? 'A' + (p.n - 14) : 'D' + p.n)
 
 function bench(p) {
   const L = LEAD[p.type],
@@ -248,28 +310,72 @@ function bench(p) {
       }
     }
     case 'npn':
+    case 'pnp':
       return {
         u: leg('M-40 0H-8') + leg('M20 -40V-20L4 -9') + leg('M20 40V20L4 9'),
-        o: `${shade(2, 20, 18, 5)}<path d="M-14 -17H10A19 19 0 0 1 10 17H-14Z" fill="#26292a"/><path d="M-14 -17H-7V17H-14Z" fill="#454b4d"/><path d="M-14 9H20A19 19 0 0 1 10 17H-14Z" fill="#000" opacity=".35"/><text x="6" y="4" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="9.5" fill="#e9eeee">3904</text>`,
+        o: `${shade(2, 20, 18, 5)}<path d="M-14 -17H10A19 19 0 0 1 10 17H-14Z" fill="#26292a"/><path d="M-14 -17H-7V17H-14Z" fill="#454b4d"/><path d="M-14 9H20A19 19 0 0 1 10 17H-14Z" fill="#000" opacity=".35"/><text x="6" y="4" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="9.5" fill="#e9eeee">${p.type === 'pnp' ? 3906 : 3904}</text>`,
       }
     case 'mosfet':
       return {
         u: leg('M-40 0H-12') + leg('M20 -40V-26L4 -9') + leg('M20 40V26L4 9'),
         o: `${shade(6, 25, 22, 5)}<rect x="8" y="-20" width="20" height="40" rx="2" fill="#a9b1b4"/><circle cx="20" r="4.5" fill="#5b6568"/><rect x="-16" y="-20" width="27" height="40" rx="2" fill="#26292a"/><rect x="-16" y="10" width="27" height="10" rx="2" fill="#000" opacity=".4"/><path d="M-12 -16H6" stroke="#fff" opacity=".3" stroke-width="2"/><text transform="translate(1 0) rotate(-90)" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="9" fill="#e9eeee">N-FET</text>`,
       }
-    case 'opamp': {
-      const w = (d) =>
-        `<path d="${d}" fill="none" stroke="#1e2d28" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9b178" stroke-width="3" stroke-linecap="round"/>`
+    case 'opamp':
+      return chip(
+        [
+          'M-40 -20C-34 -16 -32 -9 -24 -9',
+          'M-40 20C-34 16 -32 9 -24 9',
+          'M40 0C34 2 32 9 24 9',
+          'M0 -40C22 -40 34 -26 24 -9',
+          'M0 40C-22 42 -34 34 -24 26',
+        ],
+        'TL071',
+      )
+    case 'gate':
+      return chip(
+        [
+          'M-40 -20C-34 -18 -32 -9 -24 -9',
+          'M-40 20C-34 16 -32 9 -24 9',
+          'M40 0C34 2 32 9 24 9',
+          'M0 -40C22 -40 34 -38 24 -26',
+          'M0 40C-22 42 -34 34 -24 26',
+        ],
+        (p.kind || 'and').toUpperCase(),
+      )
+    case 'timer':
+      return chip(
+        [
+          'M-40 20C-34 16 -32 9 -24 9',
+          'M-40 -20C-34 -20 -32 -26 -24 -26',
+          'M-40 0C-34 0 -32 -9 -24 -9',
+          'M40 0C34 2 32 9 24 9',
+          'M0 -40C22 -40 34 -38 24 -26',
+          'M0 40C-22 42 -34 34 -24 26',
+        ],
+        '555',
+      )
+    case 'dff':
+      return chip(
+        [
+          'M-40 -20C-34 -18 -32 -9 -24 -9',
+          'M-40 20C-34 16 -32 9 -24 9',
+          'M40 -20C34 -18 32 -9 24 -9',
+          'M40 20C34 16 32 9 24 9',
+          'M0 -40C22 -40 34 -38 24 -26',
+          'M0 40C-22 42 -34 34 -24 26',
+        ],
+        'D-FF',
+      )
+    case 'zener':
       return {
-        u:
-          w('M-40 -20C-34 -16 -32 -9 -24 -9') +
-          w('M-40 20C-34 16 -32 9 -24 9') +
-          w('M40 0C34 2 32 9 24 9') +
-          w('M0 -40C22 -40 34 -26 24 -9') +
-          w('M0 40C-22 42 -34 34 -24 26'),
-        o: `${shade(3, 34, 20, 4)}${[-26, -9, 9, 26].map((y) => `<rect x="-26" y="${y - 3}" width="9" height="6" rx="1" fill="#c3c9cb"/><rect x="17" y="${y - 3}" width="9" height="6" rx="1" fill="#c3c9cb"/>`).join('')}<rect x="-19" y="-33" width="38" height="66" rx="3" fill="#26292a"/><path d="M-6 -33A6 6 0 0 0 6 -33Z" fill="#565d5f"/><circle cx="-12" cy="-25" r="2.5" fill="#7c8587"/><rect x="-16" y="-31" width="3" height="62" fill="#fff" opacity=".14"/><text transform="translate(4 0) rotate(-90)" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="11" fill="#e9eeee">TL071</text>`,
+        u: two,
+        o: `${shade(2, 10, 18, 4)}<rect x="-17" y="-8" width="34" height="16" rx="6" fill="#d9713a"/><rect x="7" y="-8" width="6" height="16" fill="#1d1a18"/><path d="M-12 -4H3" stroke="#fff" opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`,
       }
-    }
+    case 'pin':
+      return {
+        u: two,
+        o: `${shade(3, 25, 30, 5)}<rect x="-32" y="-24" width="64" height="48" rx="4" fill="#12626b"/><rect x="-32" y="14" width="64" height="10" rx="4" fill="#000" opacity=".2"/><rect x="-30" y="-6" width="12" height="12" rx="1" fill="#1d1f20"/><rect x="18" y="-6" width="12" height="12" rx="1" fill="#1d1f20"/><circle cx="-24" r="2.5" fill="#d9b64a"/><circle cx="24" r="2.5" fill="#d9b64a"/><text x="0" y="-10" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="14" fill="#fff">${pinName(p)}</text><text x="12" y="17" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="11" fill="#fff">GND</text>`,
+      }
     case 'source':
       return {
         u: two,
@@ -336,6 +442,62 @@ function symbol(p) {
             ? s('M2 -16L10 -27M10.5 -20V-27.5H4M12 -12L20 -23M20.5 -16V-23.5H14', 'stroke-width="2"')
             : ''),
       }
+    case 'zener':
+      return {
+        u: two,
+        o:
+          `<path class="tri" d="M-12 -13L12 0L-12 13Z" fill="var(--sheet)"/>` +
+          s('M-12 -13L12 0L-12 13Z') +
+          s('M6 -17L12 -13V13L18 17'),
+      }
+    case 'pin':
+      return {
+        u: two,
+        o:
+          `<rect x="-26" y="-18" width="52" height="36" rx="4" fill="var(--sheet)"/>` +
+          `<text y="-1" text-anchor="middle" font-family="var(--font-value)" font-weight="700" font-size="14" fill="currentColor" stroke="none">${pinName(p)}</text><text x="8" y="14" text-anchor="middle" font-family="var(--font-value)" font-size="11" fill="currentColor" stroke="none">GND</text>`,
+      }
+    case 'timer':
+    case 'dff': {
+      const t = (x, y, z, a = 'middle') =>
+        `<text x="${x}" y="${y}" text-anchor="${a}" font-family="var(--font-value)" font-size="10" fill="currentColor" stroke="none">${z}</text>`
+      return p.type === 'timer'
+        ? {
+            u: s('M-40 -20H-30M-40 0H-30M-40 20H-30M30 0H40M0 -40V-32M0 32V40'),
+            o:
+              `<rect x="-30" y="-32" width="60" height="64" fill="var(--sheet)"/>` +
+              t(-27, -17, 'THR', 'start') +
+              t(-27, 3, 'DIS', 'start') +
+              t(-27, 23, 'TRG', 'start') +
+              t(27, 3, 'OUT', 'end') +
+              t(8, -20, '555'),
+          }
+        : {
+            u: s('M-40 -20H-30M-40 20H-30M30 -20H40M30 20H40M0 -40V-32M0 32V40'),
+            o:
+              `<rect x="-30" y="-32" width="60" height="64" fill="var(--sheet)"/>` +
+              s('M-30 14L-20 20L-30 26', 'stroke-width="2"') +
+              t(-22, -16, 'D') +
+              t(22, -16, 'Q') +
+              t(22, 24, 'Q') +
+              s('M18 13H26', 'stroke-width="1.6"'),
+          }
+    }
+    case 'gate': {
+      const k = p.kind || 'and',
+        not = k[0] === 'n',
+        curved = k !== 'and' && k !== 'nand',
+        body = curved
+          ? 'M-22 -26C-12 -10 -12 10 -22 26C4 26 18 14 24 0C18 -14 4 -26 -22 -26Z'
+          : 'M-22 -26H-2A26 26 0 0 1 -2 26H-22Z'
+      return {
+        u: s(`M-40 -20H${curved ? -20 : -22}M-40 20H${curved ? -20 : -22}M${not ? 32 : 24} 0H40M0 -40V-26M0 40V26`),
+        o:
+          `<path d="${body}" fill="var(--sheet)"/>` +
+          (k === 'xor' ? s('M-28 -26C-18 -10 -18 10 -28 26') : '') +
+          (not ? `<circle cx="28" r="4" fill="var(--sheet)"/>` : ''),
+      }
+    }
     case 'cap':
       return { u: two, o: s('M-6 -17V17M6 -17V17') }
     case 'ecap':
@@ -369,6 +531,15 @@ function symbol(p) {
           s('M-8 -14V14', 'stroke-width="4"') +
           s('M-8 -6L20 -20M-8 6L20 20') +
           `<path d="M17 18.5L6.5 17.5L10.5 9.5Z" fill="currentColor" stroke-width="1"/>`,
+      }
+    case 'pnp':
+      return {
+        u: s('M-40 0H-8M20 -40V-20M20 40V20'),
+        o:
+          `<circle cx="4" r="24" fill="none" stroke-width="1.8"/>` +
+          s('M-8 -14V14', 'stroke-width="4"') +
+          s('M-8 -6L20 -20M-8 6L20 20') +
+          `<path d="M-6 -7L1.5 -16L5.5 -8Z" fill="currentColor" stroke-width="1"/>`,
       }
     case 'mosfet':
       return {
@@ -442,6 +613,12 @@ const DEFAULTS = {
   source: { amp: 2, freq: 2, shape: 'sine' },
   ground: {},
   ldr: { value: 1e4 },
+  pnp: {},
+  zener: { value: 5.1 },
+  gate: { kind: 'and' },
+  timer: {},
+  dff: {},
+  pin: { value: 5 },
 }
 const PARTNAME = {
   battery: 'Battery',
@@ -460,6 +637,12 @@ const PARTNAME = {
   source: 'Signal source',
   ground: 'Ground',
   ldr: 'Light sensor (LDR)',
+  pnp: 'PNP transistor',
+  zener: 'Zener diode',
+  gate: 'Logic gate',
+  timer: '555 timer',
+  dff: 'Flip-flop',
+  pin: 'Microcontroller pin',
 }
 
 /* Gradients shared by every drawing on the page */

@@ -1,10 +1,12 @@
 import { $, $$, E12LIST, clone, el, esc, liveCircuit, rich, store, toast } from './ui.js'
-import { MODKEY, MODULES, STATE, placeOf } from './content.js'
+import { CORE, MODKEY, MODULES, STATE, moduleName, placeOf } from './content.js'
 import { LESSONS } from './lessons/index.js'
 import { icon, partSvg } from './parts.js'
 import { amps, volts, watts } from './board.js'
 import { CIRCUITS } from './lessons/circuits.js'
 import { bounds } from './pages.js'
+import { Sketch } from './sketch.js'
+import { waves } from './waves.js'
 
 /* The lesson page. It turns the blocks in src/lessons into the designed screen. */
 
@@ -77,6 +79,7 @@ const BLOCKS = {
   live(b, page) {
     const c = CIRCUITS[b.live],
       watchers = (page.watchers = [])
+    let scope
     const box = liveCircuit({
       title: 'Live circuit',
       label: c.label,
@@ -84,10 +87,20 @@ const BLOCKS = {
       box: c.box || bounds(c.doc),
       power: c.power,
       view: b.view,
+      speed: b.speed,
       controls: controlsOf(b.controls),
-      reads: readsOf(b.reads),
-      onframe: (x) => watchers.forEach((f) => f(x)),
+      reads: b.reads && readsOf(b.reads),
+      onframe: (x) => {
+        watchers.forEach((f) => f(x))
+        scope?.draw()
+      },
     })
+    if (b.scope) {
+      scope = waves(box.board, b.scope)
+      $('.live-msg', box).before(scope)
+    }
+    /* After the scope, so that its picture is full from the start */
+    if (b.speed < 1 && c.doc.parts.some((p) => p.type === 'source')) box.board.settle()
     const wide = el('<div class="wide"></div>')
     wide.append(box)
     return wide
@@ -103,6 +116,10 @@ const BLOCKS = {
   challenge(b) {
     const c = CIRCUITS[b.circuit],
       { part, min, max, top } = b.goal,
+      show = b.goal.show || 'amps',
+      unit = { amps: 'mA', volts: 'V' }[show],
+      what = { amps: 'current', volts: 'voltage' }[show],
+      now = (x) => (show === 'amps' ? x.q[part].i * 1000 : Math.abs(x.q[part].v)),
       pc = (x) => Math.min(100, (x / top) * 100) + '%',
       e = titled('Challenge'),
       body = $('.block-b', e),
@@ -111,7 +128,7 @@ const BLOCKS = {
     body.append(
       el(`<p class="goal">${b.challenge}</p>`),
       el(
-        `<div class="gauge"><div class="bar"></div><div class="zone" style="left:${pc(min)};width:${pc(max - min)}"></div><i class="hand"></i>${[0, 0.25, 0.5, 0.75, 1].map((k) => `<span style="left:${k * 100}%;${k === 1 ? 'transform:translateX(-100%)' : k ? '' : 'transform:none'}">${k === 1 ? top + ' mA' : top * k}</span>`).join('')}</div>`,
+        `<div class="gauge"><div class="bar"></div><div class="zone" style="left:${pc(min)};width:${pc(max - min)}"></div><i class="hand"></i>${[0, 0.25, 0.5, 0.75, 1].map((k) => `<span style="left:${k * 100}%;${k === 1 ? 'transform:translateX(-100%)' : k ? '' : 'transform:none'}">${k === 1 ? top + ' ' + unit : top * k}</span>`).join('')}</div>`,
       ),
     )
     const doc = clone(c.doc)
@@ -128,21 +145,127 @@ const BLOCKS = {
       doc,
       box: c.box || bounds(c.doc),
       view: 'schematic',
+      power: c.power,
+      speed: b.speed,
       controls: controlsOf(b.controls),
-      reads: readsOf([{ label: b.goal.label, lead: 1, show: 'amps', part }]),
+      reads: readsOf([{ label: b.goal.label, lead: 1, show, part }]),
       onframe: (x) => {
-        const i = x.q[part].i * 1000,
+        const i = now(x),
           k = i > max ? 'hi' : i < min ? 'lo' : 'ok'
         hand.style.left = pc(i)
         if (k === was) return
         was = k
         st.className = 'state' + (k === 'ok' ? ' ok' : '')
         st.innerHTML =
-          k === 'ok' ? icon('check') + 'Solved' : 'Not yet: ' + (k === 'hi' ? 'too much current' : 'too little current')
+          k === 'ok' ? icon('check') + 'Solved' : 'Not yet: ' + (k === 'hi' ? 'too much ' : 'too little ') + what
       },
     })
     body.append(box)
-    box.board.settle(0.3)
+    if (!b.slow) box.board.settle(0.3)
+    return e
+  },
+  /* A program to read, not to run */
+  show: (b) =>
+    el(
+      `<pre class="code wide" tabindex="0" aria-label="${esc(b.name || 'Program')}"><code>${esc(b.show)}</code></pre>`,
+    ),
+  /* A program that runs, with a circuit on its pins. `task` and `answer` make it an exercise. */
+  code(b) {
+    const c = CIRCUITS[b.circuit],
+      e = titled(b.task ? 'Change the program' : 'Program'),
+      body = $('.block-b', e),
+      id = 'code' + Math.random().toString(36).slice(2, 9)
+    if (b.task) body.append(el(`<p class="goal">${b.task}</p>`))
+    body.append(
+      el(
+        `<div class="editor"><label for="${id}">Your program</label><textarea class="code" id="${id}" rows="${Math.max(b.code.split('\n').length, (b.answer || '').split('\n').length) + 1}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea><div class="acts"><button class="btn main" type="button" data-a="run"></button><button class="btn" type="button" data-a="reset">Start code again</button>${b.answer ? '<button class="btn" type="button" data-a="answer">Show one answer</button>' : ''}</div><div role="status" class="code-m"></div></div>`,
+      ),
+    )
+    const area = $('textarea', body),
+      msg = $('.code-m', body),
+      go = $('[data-a=run]', body)
+    area.value = b.code
+    let sketch = null,
+      last = 0,
+      text = ''
+    const box = liveCircuit({
+      title: 'Your circuit',
+      label: c.label,
+      doc: c.doc,
+      box: c.box || bounds(c.doc),
+      view: b.view,
+      power: c.power,
+      controls: controlsOf(b.controls),
+      reads: b.reads && readsOf(b.reads),
+      onframe: () => {
+        const now = performance.now(),
+          ms = Math.min(50, now - last)
+        last = now
+        if (!sketch) return
+        try {
+          sketch.tick(ms)
+        } catch (x) {
+          stop()
+          say(x.message)
+        }
+        if (out && out.textContent !== text) {
+          out.textContent = text
+          out.scrollTop = out.scrollHeight
+        }
+      },
+    })
+    let out
+    if (b.serial) {
+      const m = el(
+        '<section class="serial" aria-label="Serial monitor"><h3>Serial monitor</h3><pre class="code" tabindex="0"></pre></section>',
+      )
+      out = $('pre', m)
+      box.append(m)
+    }
+    body.append(box)
+    const board = box.board,
+      pins = board.doc.parts.filter((p) => p.type === 'pin'),
+      idle = () => pins.forEach((p) => Object.assign(p, { mode: 'in', value: 0 }))
+    const io = {
+      mode: (n, mode) => pins.filter((p) => p.n === n).forEach((p) => (p.mode = mode)),
+      write: (n, x) => pins.filter((p) => p.n === n).forEach((p) => (p.value = x * 5)),
+      read: (n) => {
+        const p = pins.find((x) => x.n === n)
+        return p ? board.sim.s[p.id].V || 0 : 0
+      },
+      print: (t) => (text = (text + t).split('\n').slice(-60).join('\n')),
+    }
+    const say = (t) => (msg.innerHTML = t ? `<div class="msg warn">${icon('warn')}<div>${esc(t)}</div></div>` : ''),
+      label = () => (go.innerHTML = sketch ? icon('pause') + 'Stop' : icon('play') + 'Run')
+    const stop = () => {
+      sketch = null
+      idle()
+      label()
+    }
+    const run = () => {
+      stop()
+      text = ''
+      say('')
+      try {
+        sketch = new Sketch(area.value, io)
+        /* Boards rest while they are off screen, so show the circuit */
+        box.scrollIntoView({ block: 'nearest' })
+      } catch (x) {
+        say(x.message)
+      }
+      label()
+    }
+    go.onclick = () => (sketch ? stop() : run())
+    $('.acts', body).addEventListener('click', (x) => {
+      const a = x.target.closest('button').dataset.a
+      if (a === 'run') return
+      stop()
+      say('')
+      area.value = a === 'answer' ? b.answer : b.code
+    })
+    /* A running program is the old one, so stop it when the text changes */
+    area.oninput = () => sketch && stop()
+    stop()
     return e
   },
   /* answers: [text, reason, true for the right one] */
@@ -173,8 +296,8 @@ const BLOCKS = {
 }
 const BREADBOARD =
   '<svg class="part-svg" viewBox="0 0 64 54" aria-hidden="true"><rect x="6" y="10" width="52" height="34" rx="3" fill="#f4f1e8"/><path d="M6 27h52" stroke="#cfc9b8" stroke-width="4"/><path d="M11 16h42M11 21h42M11 33h42M11 38h42" stroke="#6b6758" stroke-width="2" stroke-dasharray="2 3"/></svg>'
-/* The kind of a block is its first key: {p:'...'}, {live:'...', controls:[...]} */
-const kindOf = (block) => Object.keys(block)[0]
+/* The kind of a block is the key that has a function above: {p:'...'}, {live:'...', controls:[...]} */
+const kindOf = (block) => Object.keys(block).find((k) => Object.hasOwn(BLOCKS, k))
 
 function lessonPage(main, slug) {
   const at = placeOf(slug || MODKEY(...(nextLesson() || [1, 1])))
@@ -193,7 +316,7 @@ function lessonPage(main, slug) {
     next = l < n ? [m, l + 1] : m < MODULES.length ? [m + 1, 1] : null
   if (L) store.set('last', key)
   const list = () =>
-    `<div class="cabinet"><p>Module ${m}<br>${M[0]}</p><ol>${M[2]
+    `<div class="cabinet"><p>${moduleName(m)}${m <= CORE ? '<br>' + M[0] : ''}</p><ol>${M[2]
       .map((t, i) => {
         const s = lessonState(m, i + 1)
         return `<li><a href="${lessonLink(m, i + 1)}" ${i + 1 === l ? 'aria-current="page"' : ''}>${dot(s)}<span>${t}<small>${i + 1 === l && s !== 'done' ? 'You are here' : STATE[s]}</small></span></a></li>`
@@ -203,7 +326,7 @@ function lessonPage(main, slug) {
   const S = $('#sheet'),
     page = { watchers: [] }
   S.append(
-    el(`<p class="crumb">Module ${m}, lesson ${l} of ${n}.${L ? ` About ${L.minutes} minutes.` : ''}</p>`),
+    el(`<p class="crumb">${moduleName(m)}, lesson ${l} of ${n}.${L ? ` About ${L.minutes} minutes.` : ''}</p>`),
     el(`<h1>${L?.heading || T(at)}</h1>`),
   )
   if (L) for (const b of L.blocks) S.append(BLOCKS[kindOf(b)](b, page))

@@ -1,5 +1,11 @@
-import { amps, volts } from '../board.js'
-import { fmt } from '../sim.js'
+import { volts } from '../board.js'
+import core1, { currentSum } from './core-1.js'
+import core2 from './core-2.js'
+import digital from './digital.js'
+import gadgets from './gadgets.js'
+import sound from './sound.js'
+import repair from './repair.js'
+import pcb from './pcb.js'
 
 /**
  * Lessons by slug. Each one is a list of blocks, and the first key says what kind it is.
@@ -256,14 +262,14 @@ export const LESSONS = {
         sums: [
           {
             label: 'Battery minus LED is the voltage across the resistor',
-            fn: (b) => `${volts(b.q.B.v)} − ${volts(b.q.D.v)} = ${volts(b.q.B.v - b.q.D.v)}`,
+            fn: (b) =>
+              b.part('S').on
+                ? `${volts(b.q.B.v)} − ${volts(b.q.D.v)} = ${volts(b.q.R.v)}`
+                : 'The switch is off, so the resistor gets 0 V',
           },
           {
             label: 'That voltage divided by the resistance is the current',
-            fn: (b) =>
-              b.part('S').on
-                ? `${volts(b.q.R.v)} ÷ ${fmt(b.part('R').value, 'Ω')} = ${amps(b.q.R.i)}`
-                : 'The switch is off, so 0 mA',
+            fn: (b) => (b.part('S').on ? currentSum(b) : 'The switch is off, so 0 mA'),
           },
         ],
       },
@@ -298,20 +304,29 @@ export const LESSONS = {
         build: 'Optional. About 15 minutes, with parts that cost very little.',
         parts: [
           ['battery', {}, '9 V battery and a battery clip'],
-          ['switch', {}, 'Slide switch that fits a breadboard'],
+          ['switch', {}, 'Slide switch that fits a breadboard, with three legs in a row'],
+          [null, null, 'One short jumper wire'],
           ['resistor', { value: 470 }, '470 Ω resistor: yellow, violet, brown, gold'],
           ['led', { color: 'red' }, 'Red LED, 5 mm'],
           ['breadboard', {}, 'Small breadboard, 17 columns'],
         ],
         steps: [
-          'Look at the bench view above. Copy it hole by hole.',
-          'Push the switch into row h, in columns 3 and 7. Slide it to off.',
-          'Put the resistor in columns 7 and 11. It works either way round.',
-          'Put the LED in columns 11 and 15. The long leg goes in column 11.',
-          'Clip on the battery. Red goes to column 3 and black to column 15.',
-          'Slide the switch on. The LED glows. If it stays dark, turn the LED around.',
+          'Look at the bench view above. Copy it, but the switch is different. The drawing shows it wider than a real one.',
+          'Push the three legs of the switch into row h, in columns 3, 4 and 5. Slide it towards column 5. That is off.',
+          'Put the jumper wire in row f, from column 4 to column 7. It joins the middle leg to the resistor.',
+          'Put the resistor in row h, in columns 7 and 11. It works either way round.',
+          'Put the LED in row h, in columns 11 and 15. The long leg goes in column 11.',
+          'Clip on the battery. In row j, red goes to column 3 and black to column 15.',
+          'Slide the switch towards column 3. That is on. The LED glows. If it stays dark, turn the LED around.',
         ],
       },
     ],
   },
+  ...core1,
+  ...core2,
+  ...digital,
+  ...gadgets,
+  ...sound,
+  ...repair,
+  ...pcb,
 }

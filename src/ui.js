@@ -201,7 +201,7 @@ const rich = (t) =>
       (_, w, s) => `<button type="button" class="gloss" aria-expanded="false" data-word="${w}">${s || w}</button>`,
     )
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/`([^`]+)`/g, '<span class="val">$1</span>')
+    .replace(/`([^`]+)`/g, (_, v) => `<span class="val${v.length > 24 ? ' long' : ''}">${v}</span>`)
 let pop
 function closePop(focus) {
   if (!pop) return

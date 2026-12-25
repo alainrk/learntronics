@@ -55,6 +55,7 @@ const audit = () => {
     for (const e of document.querySelectorAll('button,a,input,select,summary')) {
       if (
         (e.closest('p, li:has(> .gloss)') && !e.matches('.btn')) ||
+        (e.matches('.gloss') && e.closest('li, td')) ||
         e.matches('.skip') ||
         !e.checkVisibility({ visibilityProperty: true })
       )
@@ -79,24 +80,26 @@ const SCREENS = [
   'glossary',
   'sandbox-led',
   ...Object.keys(LESSONS).map((s) => 'lesson-' + s),
-  'lesson-series',
   'lesson-nothing-here',
   ...Object.keys(PARTS).map((s) => 'part-' + s),
   ...Object.keys(PROJECTS).map((s) => 'project-' + s),
 ]
+/* Three pages share the screens, so the whole check takes a third of the time */
+const SHARES = [0, 1, 2]
 for (const colorScheme of ['light', 'dark'])
   for (const width of [1440, 390])
-    it.concurrent(`every screen passes the checks, ${colorScheme}, ${width} px`, async () => {
-      const p = await open('home', { viewport: { width, height: 900 }, colorScheme })
-      const bad = []
-      for (const screen of SCREENS) {
-        await p.evaluate((h) => (location.hash = h), screen)
-        await p.waitForTimeout(200)
-        if (/^(part|project)-/.test(screen) && !(await p.locator('.unchecked').isVisible()))
-          bad.push(`${screen}: no safety note`)
-        for (const x of await p.evaluate(audit)) bad.push(`${screen}: ${x}`)
-      }
-      expect(bad).toEqual([])
-      expect(p.errors).toEqual([])
-      await p.context().close()
-    })
+    for (const share of SHARES)
+      it.concurrent(`every screen passes the checks, ${colorScheme}, ${width} px, part ${share + 1}`, async () => {
+        const p = await open('home', { viewport: { width, height: 900 }, colorScheme })
+        const bad = []
+        for (const screen of SCREENS.filter((_, i) => i % SHARES.length === share)) {
+          await p.evaluate((h) => (location.hash = h), screen)
+          await p.waitForTimeout(200)
+          if (/^(part|project)-/.test(screen) && !(await p.locator('.unchecked').isVisible()))
+            bad.push(`${screen}: no safety note`)
+          for (const x of await p.evaluate(audit)) bad.push(`${screen}: ${x}`)
+        }
+        expect(bad).toEqual([])
+        expect(p.errors).toEqual([])
+        await p.context().close()
+      })

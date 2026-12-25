@@ -12,6 +12,7 @@ export default defineConfig({
           globalSetup: ['tests/browser/server.js'],
           testTimeout: 60_000,
           maxWorkers: 4,
+          maxConcurrency: 12,
         },
       },
     ],

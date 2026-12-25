@@ -36,6 +36,12 @@
 | `button`, `switch` | `on` | both the same |
 | `npn` | `beta` (200) | base, collector, emitter |
 | `mosfet` | `vth` (2 V) | gate, drain, source |
+| `pnp` | `beta` (200) | base, collector, emitter |
+| `zener` | `value` (5.1 V) | anode, cathode |
+| `gate` | `kind` (and, or, nand, nor, xor) | input A, input B, output, supply plus, supply minus |
+| `dff` | | data, clock, output Q, output not Q, supply plus, supply minus |
+| `timer` (555) | | trigger, threshold, discharge, output, supply plus, supply minus |
+| `pin` (Arduino pin) | `n` (number) `mode` (in, out, pullup) `value` (volts) | pin, ground |
 | `opamp` | | input minus, input plus, output, supply plus, supply minus |
 
 The light sensor (`ldr`) was not in the brief. The night light project needs it.
@@ -47,6 +53,8 @@ The light sensor (`ldr`) was not in the brief. The night light project needs it.
 It solves the whole circuit at each step (modified nodal analysis, Newton steps for curved parts, backward Euler for time). It is made for teaching and has these limits:
 
 - The op amp has no speed limit and stops 1.2 V from each supply.
+- Chips change their output one step late. Gates switch at half the supply voltage. A chip with a slow input can differ from a real one.
+- A pin that dims pulses at 490 Hz. The readings are then averages.
 - LEDs, diodes and transistors have typical values, not those of one product.
 - Parts do not warm up or break. `health()` only gives the warning.
 - Fast signals need slow speed. In real time, very high frequencies are drawn with too few steps.

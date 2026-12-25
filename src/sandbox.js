@@ -2,7 +2,7 @@ import { DEFAULTS, LEDC, PARTNAME, PIN, PINNAME, icon, partSvg } from './parts.j
 import { $, $$, E12LIST, clone, el, esc, store, toast, valueSlider, viewSwitch } from './ui.js'
 import { Board, G, amps, geometry, pathOf, pinsAt, volts, watts } from './board.js'
 import { EXAMPLES, GROUPS } from './content.js'
-import { fmt } from './sim.js'
+import { GATE, fmt } from './sim.js'
 import { TRY, TRYSPEED } from './pages.js'
 
 const SPEEDS = [
@@ -28,6 +28,12 @@ const PREFIX = {
   source: 'V',
   ground: 'G',
   ldr: 'R',
+  pnp: 'Q',
+  zener: 'D',
+  gate: 'U',
+  timer: 'U',
+  dff: 'U',
+  pin: 'N',
 }
 const FIELDS = {
   battery: [['value', 'Voltage', 'V', 0.5, 24]],
@@ -37,6 +43,8 @@ const FIELDS = {
   cap: [['value', 'Capacitance', 'F', 1e-12, 1e-5]],
   ecap: [['value', 'Capacitance', 'F', 1e-7, 1e-2]],
   inductor: [['value', 'Inductance', 'H', 1e-6, 10]],
+  zener: [['value', 'Zener voltage', 'V', 2.4, 24]],
+  pin: [['value', 'Average voltage (fast pulses in between)', 'V', 0, 5]],
   source: [
     ['amp', 'Height of the wave', 'V', 0.001, 20],
     ['freq', 'Frequency', 'Hz', 0.1, 2e4],
@@ -85,6 +93,7 @@ function sandboxPage(main, arg) {
     cursor = null,
     probes = [],
     saved = true,
+    slot = null, // the saved circuit that this bench belongs to
     note = '',
     box = [0, 0, 600, 400]
 
@@ -94,6 +103,7 @@ function sandboxPage(main, arg) {
     doc.wires.forEach(colour)
     name = o.name || 'New circuit'
     note = o.note || ''
+    slot = o.slot || null
     speed = o.speed || 1
     probes = ['A', 'B'].map((ch, i) => ({ ch, at: o.probes?.[i] || null }))
     undo = []
@@ -122,12 +132,16 @@ function sandboxPage(main, arg) {
     title()
     scopeHead()
   }
+  const bench = () => ({ doc, name, note, speed, saved, slot, probes: probes.map((p) => p.at) })
+  const persist = () => store.set('current', bench())
   /* Opening another circuit never throws work away: unsaved work is kept in the list */
-  const keep = () => {
-    if (saved || !doc.parts.length) return
+  const keep = (c = bench()) => {
+    if (c.saved !== false || !c.doc?.parts?.length) return
     const all = store.get('circuits', {}),
-      n = 'Not saved: ' + name.replace(/^Not saved: /, '')
-    all[n] = { doc: clone(doc), note, speed, probes: probes.map((p) => p.at) }
+      base = 'Not saved: ' + (c.name || 'New circuit').replace(/^Not saved: (.*?)( \(\d+\))?$/, '$1')
+    let n = base
+    for (let i = 2; Object.hasOwn(all, n); i++) n = `${base} (${i})`
+    all[n] = { doc: c.doc, note: c.note, speed: c.speed, probes: c.probes }
     if (store.set('circuits', all)) toast(`Your last circuit is kept as “${n}”.`)
   }
   const title = () => {
@@ -153,6 +167,7 @@ function sandboxPage(main, arg) {
     redo = []
     saved = false
     title()
+    persist()
   }
   const restore = (from, to) => {
     if (!from.length) return
@@ -161,6 +176,8 @@ function sandboxPage(main, arg) {
     doc.parts = d.parts
     doc.wires = d.wires
     if (!find(b.sel)) b.sel = null
+    saved = false
+    title()
     changed()
     panel()
   }
@@ -174,7 +191,7 @@ function sandboxPage(main, arg) {
     $('#undo').disabled = !undo.length
     $('#redo').disabled = !redo.length
     hint()
-    store.set('current', { doc, name, note, speed, saved, probes: probes.map((p) => p.at) })
+    persist()
   }
   const focusOn = (k) => b.svg.querySelector(`[data-id="${k}"],[data-wire="${k}"]`)?.focus({ preventScroll: true })
   function hint() {
@@ -222,7 +239,7 @@ function sandboxPage(main, arg) {
       }
       return
     }
-    insp.innerHTML = `<div class="insp-h">${partSvg(o, 'bench', 84)}<div><h2>${PARTNAME[o.type]}</h2><span class="val">${o.id}</span></div></div><div id="flds" style="display:grid;gap:12px"></div>${o.type === 'ground' ? '<p>This point is 0 V. Every other voltage is measured from here.</p>' : `<dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>${o.type === 'opamp' ? 'Output voltage' : 'Voltage across it'}</dt><dd></dd></div><div><dt>Power</dt><dd></dd></div></dl>`}<div class="acts"><button class="btn" type="button" data-a="rot">${icon('rotate')}Rotate</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>${PINNAME[o.type] && o.type !== 'ground' ? `<div><b>Connect to the oscilloscope</b><div class="acts" style="margin-top:8px">${PIN[o.type].map((_, i) => `<button class="btn" type="button" data-probe="${i}">${icon('probe')}${PINNAME[o.type][i]}</button>`).join('')}</div></div>` : ''}<a href="#part-${o.type}">Read about this part</a>`
+    insp.innerHTML = `<div class="insp-h">${partSvg(o, 'bench', 84)}<div><h2>${PARTNAME[o.type]}</h2><span class="val">${o.id}</span></div></div><div id="flds" style="display:grid;gap:12px"></div>${o.type === 'ground' ? '<p>This point is 0 V. Every other voltage is measured from here.</p>' : `<dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>${['opamp', 'gate', 'timer', 'dff'].includes(o.type) ? 'Output voltage' : 'Voltage across it'}</dt><dd></dd></div><div><dt>Power</dt><dd></dd></div></dl>`}<div class="acts"><button class="btn" type="button" data-a="rot">${icon('rotate')}Rotate</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>${PINNAME[o.type] && o.type !== 'ground' ? `<div><b>Connect to the oscilloscope</b><div class="acts" style="margin-top:8px">${PIN[o.type].map((_, i) => `<button class="btn" type="button" data-probe="${i}">${icon('probe')}${PINNAME[o.type][i]}</button>`).join('')}</div></div>` : ''}<a href="#part-${o.type}">Read about this part</a>`
     const F = $('#flds', insp)
     for (const [k, l, u, mn, mx] of FIELDS[o.type] || []) {
       const lg = mx / mn > 100
@@ -252,7 +269,7 @@ function sandboxPage(main, arg) {
           }
           o[k] = v
           b.draw()
-          store.set('current', { doc, name, note, speed, probes: probes.map((p) => p.at) })
+          persist()
           $('#undo').disabled = false
         },
       })
@@ -265,19 +282,29 @@ function sandboxPage(main, arg) {
         r = $('input', s),
         p = () => r.style.setProperty('--p', r.value * 100 + '%')
       p()
+      let armed = false
       r.oninput = () => {
+        if (!armed) {
+          push()
+          armed = true
+          setTimeout(() => (armed = false), 700)
+        }
         o.pos = +r.value
         p()
         b.draw()
-        saved = false
+        persist()
+        $('#undo').disabled = false
       }
       F.append(s)
     }
-    if (o.type === 'led' || o.type === 'source') {
-      const k = o.type === 'led' ? 'color' : 'shape',
-        opts = k === 'color' ? Object.keys(LEDC) : ['sine', 'square', 'triangle']
+    if (['led', 'source', 'gate'].includes(o.type)) {
+      const [k, title, opts] = {
+        led: ['color', 'Colour', Object.keys(LEDC)],
+        source: ['shape', 'Shape of the wave', ['sine', 'square', 'triangle']],
+        gate: ['kind', 'Kind of gate', Object.keys(GATE)],
+      }[o.type]
       const s = el(
-        `<label><b>${k === 'color' ? 'Colour' : 'Shape of the wave'}</b><select class="field" id="opt">${opts.map((x) => `<option ${o[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`,
+        `<label><b>${title}</b><select class="field" id="opt">${opts.map((x) => `<option ${o[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`,
       )
       $('select', s).onchange = (e) => {
         push()
@@ -824,10 +851,15 @@ function sandboxPage(main, arg) {
   let tick = 0
   function frame(b) {
     if (++tick % 3 === 0) live.forEach((f) => f())
-    const t = (b.warns || [])
+    const fast =
+      b.coarse && b.running
+        ? `<div class="msg warn">${icon('warn')}<div>This signal is too fast for this speed. Pick a slower speed next to Pause to see it properly.</div></div>`
+        : ''
+    const parts = (b.warns || [])
       .slice(0, 2)
       .map((w) => `<div class="msg warn">${icon('warn')}<div><b>${w.p.id}:</b> ${w.text}</div></div>`)
       .join('')
+    const t = fast + parts
     if (t !== wtxt) {
       wtxt = t
       warn.innerHTML = t
@@ -885,15 +917,23 @@ function sandboxPage(main, arg) {
       .map(([k, x]) => `<button type="button" data-ex="${k}"><b>${x.name}</b>${x.note}</button>`)
       .join('')}</div></div></div>`
     if (!dlg.open) dlg.showModal()
+    let asked = null
     $('form', dlg).onsubmit = (e) => {
       e.preventDefault()
       const n = $('#cn').value.trim() || 'My circuit',
         all = store.get('circuits', {})
+      if (Object.hasOwn(all, n) && n !== slot && n !== asked) {
+        asked = n
+        $('#sv').innerHTML =
+          `<div class="msg warn">${icon('warn')}<div><b>A circuit called “${esc(n)}” already exists.</b> Save again to replace it, or type another name.</div></div>`
+        return
+      }
       all[n] = { doc, note, speed, probes: probes.map((p) => p.at) }
       if (store.set('circuits', all)) {
-        name = n
+        name = slot = n
         saved = true
         title()
+        persist()
         dlg.close()
         toast(`Saved “${n}” in this browser.`)
       } else
@@ -930,7 +970,7 @@ function sandboxPage(main, arg) {
     if (d.mine) {
       const x = store.get('circuits', {})[d.mine]
       keep()
-      load(x.doc, { ...x, name: d.mine })
+      load(x.doc, { ...x, name: d.mine, slot: d.mine })
       changed()
       dlg.close()
     }
@@ -943,6 +983,9 @@ function sandboxPage(main, arg) {
   }
   setTool('select')
   const cur = store.get('current', null)
+  // A link with an example takes over the bench, so keep unsaved work first
+  const example = arg && (EXAMPLES[arg] || PIN[arg])
+  if (example && cur) keep(cur)
   if (arg && EXAMPLES[arg]) load(EXAMPLES[arg].doc, EXAMPLES[arg])
   else if (arg && PIN[arg]) {
     const s = TRY[arg]
@@ -956,6 +999,7 @@ function sandboxPage(main, arg) {
     saved = cur.saved !== false
     title()
   } else load(EXAMPLES.smooth.doc, EXAMPLES.smooth)
+  if (example) changed()
   $('#undo').disabled = $('#redo').disabled = true
   hint()
   runB()

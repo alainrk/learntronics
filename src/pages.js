@@ -1,5 +1,6 @@
 import {
   CIR,
+  CORE,
   E12L,
   EXAMPLES,
   FUZZ,
@@ -13,9 +14,10 @@ import {
   STATE,
   TRACKS,
   mAof,
+  moduleName,
 } from './content.js'
 import { $, $$, clone, el, esc, liveCircuit, rich, store, toast, valueSlider, viewSwitch } from './ui.js'
-import { Board, flowMode, geometry, motion, pathOf, setFlow } from './board.js'
+import { Board, colourWires, flowMode, motion, pathOf, setFlow } from './board.js'
 import { dot, isDone, lessonLink, lessonState, moduleState, nextLesson, started } from './lesson.js'
 import { LESSONS } from './lessons/index.js'
 import { BANDNAME, DEFAULTS, PARTNAME, PIN, bands, bench, capCode, icon, partSvg, symWrap, symbol } from './parts.js'
@@ -34,7 +36,10 @@ const bounds = (d) => {
       X.push(q[0] - 24, q[0] + 24)
       Y.push(q[1] - 28, q[1] + 28)
     }
-  for (const p of d.parts) if (p.type === 'led') X.push(p.x + 168)
+  /* Upright parts have their value on the right */
+  for (const p of d.parts)
+    if (p.type === 'led') X.push(p.x + 168)
+    else if ((p.rot || 0) % 180 && !['battery', 'pin'].includes(p.type)) X.push(p.x + 122)
   const a = Math.min(...X),
     b = Math.min(...Y)
   return [a, b, Math.max(...X) - a, Math.max(...Y) - b]
@@ -43,18 +48,7 @@ const docOf = (k) => (k === 'fuzz' ? FUZZ : CIR[k])
 /* Turn a plain live entry from content.js into the live block */
 function liveFrom(L, title) {
   const doc = clone(docOf(L.doc))
-  doc.wires.forEach(
-    (w, i) => (w.col = w.col || ['red', 'yellow', 'green', 'blue', 'orange', 'black', 'yellow', 'black'][i % 8]),
-  )
-  const g = geometry(doc.parts, (p) => [p.x, p.y, p.rot || 0], doc.wires),
-    B = doc.parts.find((p) => p.type === 'battery')
-  if (B)
-    doc.wires.forEach((w) => {
-      const k = g.net[g.at.get(w.p[0].join(','))]
-      if (k === g.net[g.pins[B.id][0]]) w.col = 'red'
-      else if (k === g.net[g.pins[B.id][1]]) w.col = 'black'
-      else if (w.col === 'red' || w.col === 'black') w.col = 'green'
-    })
+  colourWires(doc)
   return liveCircuit({
     title,
     doc,
@@ -79,12 +73,14 @@ function homePage(main) {
         ? 'Continue where you left off'
         : 'Start here',
     go = !nx ? 'Read it again' : started() ? 'Continue the lesson' : 'Start the lesson'
-  main.innerHTML = `<div class="wrap"><section class="go" aria-labelledby="go-t"><div class="go-t"><p>${lead}</p><h1 id="go-t">${NL[nl - 1]}</h1><p>Module ${nm}, ${NM[0]}.<br>Lesson ${nl} of ${NL.length}, about ${LESSONS[MODKEY(nm, nl)].minutes} minutes.</p><div class="steps8" role="img" aria-label="${done} of ${NL.length} lessons done">${NL.map((_, i) => `<i class="${isDone(nm, i + 1) ? 'done' : i + 1 === nl && started() ? 'now' : ''}"></i>`).join('')}</div><p class="small">${done} of ${NL.length} lessons done</p><p class="cta"><a class="btn main big" href="${lessonLink(nm, nl)}">${go} ${icon('arrow')}</a><a class="btn" href="#sandbox">Open the sandbox</a></p></div><div class="go-pic" id="hero"></div></section>
+  main.innerHTML = `<div class="wrap"><section class="go" aria-labelledby="go-t"><div class="go-t"><p>${lead}</p><h1 id="go-t">${NL[nl - 1]}</h1><p>${nm <= CORE ? `Module ${nm}, ${NM[0]}` : moduleName(nm)}.<br>Lesson ${nl} of ${NL.length}, about ${LESSONS[MODKEY(nm, nl)].minutes} minutes.</p><div class="steps8" role="img" aria-label="${done} of ${NL.length} lessons done">${NL.map((_, i) => `<i class="${isDone(nm, i + 1) ? 'done' : i + 1 === nl && started() ? 'now' : ''}"></i>`).join('')}</div><p class="small">${done} of ${NL.length} lessons done</p><p class="cta"><a class="btn main big" href="${lessonLink(nm, nl)}">${go} ${icon('arrow')}</a><a class="btn" href="#sandbox">Open the sandbox</a></p></div><div class="go-pic" id="hero"></div></section>
   <h2 class="on-desk">Your path</h2><p class="on-desk">Start on the left and go in order. Nothing is locked, so you can open any drawer you like.</p>
-  <ol class="path" id="path">${MODULES.map((m, i) => {
-    const s = moduleState(i + 1)
-    return `<li><button type="button" class="mod ${s}" data-m="${i}" aria-expanded="false" aria-controls="open"><span class="mod-l"><b class="n">${i + 1}</b><span class="mt">${m[0]}</span><span class="ms">${dot(s)}${STATE[s]}</span></span><i class="pull"></i></button></li>`
-  }).join('')}</ol>
+  <ol class="path" id="path">${MODULES.slice(0, CORE)
+    .map((m, i) => {
+      const s = moduleState(i + 1)
+      return `<li><button type="button" class="mod ${s}" data-m="${i}" aria-expanded="false" aria-controls="open"><span class="mod-l"><b class="n">${i + 1}</b><span class="mt">${m[0]}</span><span class="ms">${dot(s)}${STATE[s]}</span></span><i class="pull"></i></button></li>`
+    })
+    .join('')}</ol>
   <svg class="fan" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">${[
     'blue',
     'green',
@@ -99,7 +95,7 @@ function homePage(main) {
     })
     .join('')}</svg>
   <h2 class="on-desk tr-h">Then pick a track, in any order</h2>
-  <ol class="tracks" id="tracks">${TRACKS.map((k, i) => [k[0], k[1], 'soon', k[2]])
+  <ol class="tracks" id="tracks">${TRACKS.map((k, i) => [k[0], k[1], moduleState(CORE + i + 1), k[2]])
     .map(
       (k, i) =>
         `<li><button type="button" class="trk ${k[2]}" style="--j:var(--jump-${k[3]})" data-t="${i}" aria-expanded="false" aria-controls="open"><i class="plug"></i><b>${k[0]}</b><span>${k[1]}</span><span class="ms">${dot(k[2])}${STATE[k[2]]}</span></button></li>`,
@@ -125,15 +121,16 @@ function homePage(main) {
     }
     open = key
     const M = kind === 'm',
+      at = M ? i + 1 : CORE + i + 1,
       m = M ? MODULES[i] : TRACKS[i],
       btn = $(`[data-${kind}="${i}"]`, main)
     btn.setAttribute('aria-expanded', 'true')
     const L = M ? m[2] : m[3],
       pr = !M && m[4]
-    panel.innerHTML = `<div class="open-in"><div><h3>${M ? `Module ${i + 1}: ` : ''}${m[0]}</h3><p>${m[1]}</p>${!M || moduleState(i + 1) === 'soon' ? '<p class="small">We are still writing this part. You can see what is planned.</p>' : ''}${pr ? `<a class="btn" href="#project-${pr}">See the project: ${PROJECTS[pr].name}</a>` : ''}</div><ol>${L.map(
+    panel.innerHTML = `<div class="open-in"><div><h3>${M ? `Module ${i + 1}: ` : ''}${m[0]}</h3><p>${m[1]}</p>${moduleState(at) === 'soon' ? '<p class="small">We are still writing this part. You can see what is planned.</p>' : ''}${pr ? `<a class="btn" href="#project-${pr}">See the project: ${PROJECTS[pr].name}</a>` : ''}</div><ol>${L.map(
       (t, l) => {
-        const s = M ? lessonState(i + 1, l + 1) : 'soon'
-        return `<li>${M ? `<a href="${lessonLink(i + 1, l + 1)}">${dot(s)}<span>${t}<small>${STATE[s]}</small></span></a>` : `<span class="row">${dot(s)}<span>${t}<small>${STATE[s]}</small></span></span>`}</li>`
+        const s = lessonState(at, l + 1)
+        return `<li><a href="${lessonLink(at, l + 1)}">${dot(s)}<span>${t}<small>${STATE[s]}</small></span></a></li>`
       },
     ).join('')}</ol></div>`
     const list = M ? $('#path') : $('#tracks'),
@@ -142,7 +139,7 @@ function homePage(main) {
   }
   $$('.mod', main).forEach((x) => (x.onclick = () => show('m', +x.dataset.m)))
   $$('.trk', main).forEach((x) => (x.onclick = () => show('t', +x.dataset.t)))
-  if (innerWidth > 1100) show('m', nm - 1)
+  if (innerWidth > 1100) nm <= CORE ? show('m', nm - 1) : show('t', nm - CORE - 1)
 }
 
 /* Parts wall -------------------------------------------------------------- */
@@ -274,7 +271,7 @@ function projectPage(main, k) {
   <section><h2>Do these lessons first</h2><ul class="needs">${p.need
     .map(([m, l]) => {
       const s = lessonState(m, l)
-      return `<li><a href="${lessonLink(m, l)}">${dot(s)}<span><b>${MODULES[m - 1][2][l - 1]}</b><small>Module ${m}. ${STATE[s]}</small></span></a></li>`
+      return `<li><a href="${lessonLink(m, l)}">${dot(s)}<span><b>${MODULES[m - 1][2][l - 1]}</b><small>${moduleName(m)}. ${STATE[s]}</small></span></a></li>`
     })
     .join('')}</ul></section>
   <section><h2>How it works</h2><p>${p.how} ${p.tip}</p><div id="try"></div></section>${p.careful ? `<section class="careful">${icon('warn')}<div><h2>Careful</h2><p>${p.careful}</p></div></section>` : ''}

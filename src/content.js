@@ -1,5 +1,6 @@
 import { COURSE } from './curriculum.js'
 import { amps } from './board.js'
+import { W, chipTester, ladder } from './layout.js'
 
 /* All words and data shown in the app */
 const GLOSSARY = [
@@ -52,20 +53,58 @@ const GLOSSARY = [
   ['Voltage', 'How hard electricity is pushed between two points. Measured in volts (V).'],
   ['Voltage divider', 'Two resistors in series that make a smaller voltage from a bigger one.'],
   ['Watt', 'The unit for power. Short sign: W.'],
+  ['ADC', 'The part of a microcontroller that turns a voltage into a number. Short for analog to digital converter.'],
+  ['Amplitude', 'How high a wave goes, measured from its middle.'],
+  ['Bit', 'One digit that is either 0 or 1.'],
+  ['Capacitance', 'How much charge a capacitor stores for each volt. Measured in farads (F).'],
+  ['Charge', 'The amount of electricity. Current is charge on the move.'],
+  ['Clipping', 'Cutting off the top and bottom of a wave, because the output cannot go any higher or lower.'],
+  ['Clock', 'A steady signal that tells digital chips when to act.'],
+  ['Comparator', 'A circuit that says which of two voltages is higher.'],
+  ['Data sheet', 'The document from the maker that tells what a part can do and what it cannot take.'],
+  ['Decibel', 'A way to compare two sizes with small numbers. Short sign: dB.'],
+  ['Decoupling capacitor', 'A small capacitor next to a chip that keeps its supply voltage steady.'],
+  ['Feedback', 'Sending part of the output back to the input.'],
+  ['Filter', 'A circuit that lets some frequencies pass and holds others back.'],
+  ['Flip-flop', 'A circuit that remembers one bit.'],
+  ['Footprint', 'The shape of copper on a board where one part is soldered.'],
+  ['Fuse', 'A part that breaks the circuit when too much current flows.'],
+  ['Gerber', 'The kind of file that a board factory needs to make your board.'],
+  ['Heat sink', 'A piece of metal that helps a part lose its heat.'],
+  ['I2C', 'A way to connect many modules with two shared wires.'],
+  ['Impedance', 'How hard it is for a changing current to flow. Measured in ohms (Ω), like resistance.'],
+  ['Logic gate', 'A circuit whose output is 1 or 0, depending on its inputs.'],
+  ['Microcontroller', 'A tiny computer in one chip, with pins that your program controls.'],
+  ['Noise', 'Unwanted changes in a signal.'],
+  ['Oscillator', 'A circuit that makes a repeating signal by itself.'],
+  ['Period', 'How long one full repeat of a signal takes.'],
+  ['PNP transistor', 'A transistor that turns on when its base is pulled lower than its emitter.'],
+  ['Pull-down resistor', 'A resistor that keeps an input at 0 V until something else drives it.'],
+  ['Pull-up resistor', 'A resistor that keeps an input high until something else pulls it down.'],
+  ['PWM', 'Switching something on and off very fast to give it part of the power. Short for pulse width modulation.'],
+  ['Rectifier', 'A circuit that turns AC into DC with diodes.'],
+  ['Regulator', 'A part that keeps its output voltage steady.'],
+  ['Relay', 'A switch that is moved by an electromagnet.'],
+  ['Serial', 'Sending data one bit after another.'],
+  ['SPI', 'A fast way to connect modules with four wires.'],
+  ['Transformer', 'Two coils on one core. It changes an AC voltage into a higher or lower one.'],
+  ['Via', 'A small copper-lined hole that joins two layers of a board.'],
+  ['Zener diode', 'A diode that holds a steady voltage when current flows through it backwards.'],
 ]
 /* Course data in the shape the pages use. The source is curriculum.js. */
-const CORE = COURSE.filter((m) => m.kind === 'core'),
+const CORE = COURSE.filter((m) => m.kind === 'core').length,
   SIDE = COURSE.filter((m) => m.kind === 'track')
-/* [name, about, lesson titles] */
-const MODULES = CORE.map((m) => [m.title, m.about, m.lessons.map((l) => l.title)])
+/* [name, about, lesson titles]. The first CORE are the path, then come the tracks. */
+const MODULES = COURSE.map((m) => [m.title, m.about, m.lessons.map((l) => l.title)])
 /* [name, about, wire colour, lesson titles, project] */
 const TRACKS = SIDE.map((m) => [m.title, m.about, m.wire, m.lessons.map((l) => l.title), m.projectPage])
 const STATE = { done: 'Done', now: 'In progress', todo: 'Not started', soon: 'Being written' }
 /* Module and lesson number (from 1) to slug, and back */
-const MODKEY = (m, l) => CORE[m - 1].lessons[l - 1].slug
+const MODKEY = (m, l) => COURSE[m - 1].lessons[l - 1].slug
+const moduleName = (m) => (m <= CORE ? `Module ${m}` : `Track: ${MODULES[m - 1][0]}`)
 const placeOf = (slug) => {
-  for (let m = 1; m <= CORE.length; m++) {
-    const l = CORE[m - 1].lessons.findIndex((x) => x.slug === slug)
+  for (let m = 1; m <= COURSE.length; m++) {
+    const l = COURSE[m - 1].lessons.findIndex((x) => x.slug === slug)
     if (l >= 0) return [m, l + 1]
   }
   return null
@@ -174,7 +213,6 @@ const OHM = {
 }
 
 /* Sandbox examples */
-const W = (id, ...p) => ({ id, p })
 const EXAMPLES = {
   smooth: {
     name: 'Smooth a bumpy signal',
@@ -360,10 +398,11 @@ const EXAMPLES = {
 }
 const GROUPS = [
   ['Power', ['battery', 'source', 'ground']],
-  ['Light and one-way', ['led', 'diode']],
+  ['Light and one-way', ['led', 'diode', 'zener']],
   ['Everyday parts', ['resistor', 'pot', 'ldr', 'cap', 'ecap', 'inductor']],
   ['Switches', ['button', 'switch']],
-  ['Transistors and chips', ['npn', 'mosfet', 'opamp']],
+  ['Transistors and chips', ['npn', 'pnp', 'mosfet', 'opamp']],
+  ['Digital', ['gate', 'dff', 'timer', 'pin']],
 ]
 
 /* More small circuits, used by part pages and projects */
@@ -395,7 +434,8 @@ const ACLOOP = (p) => ({
   ],
 })
 /* A sensor and a resistor share the battery. Their middle point drives a transistor. */
-const SENSE = (top, bot, led) => ({
+// base: ohms of a resistor in front of the transistor base. Leave it out for a plain wire.
+const SENSE = (top, bot, led, base) => ({
   parts: [
     { id: 'B1', type: 'battery', value: 9, x: 80, y: 220, rot: 90 },
     { ...top, x: 200, y: 140, rot: 90 },
@@ -403,13 +443,14 @@ const SENSE = (top, bot, led) => ({
     { id: 'Q1', type: 'npn', x: 320, y: 220 },
     { id: 'L1', type: 'led', color: led, x: 340, y: 140, rot: 90 },
     { id: 'R2', type: 'resistor', value: 330, x: 280, y: 60 },
+    ...(base ? [{ id: 'R3', type: 'resistor', value: base, x: 240, y: 220 }] : []),
   ],
   wires: [
     W('w1', [80, 180], [80, 60], [240, 60]),
     W('w2', [200, 60], [200, 100]),
     W('w3', [320, 60], [340, 60], [340, 100]),
     W('w4', [200, 180], [200, 260]),
-    W('w5', [200, 220], [280, 220]),
+    ...(base ? [] : [W('w5', [200, 220], [280, 220])]),
     W('w6', [340, 260], [340, 380], [80, 380], [80, 260]),
     W('w7', [200, 340], [200, 380]),
   ],
@@ -426,7 +467,12 @@ const CIR = {
   cap: ACLOOP({ id: 'C1', type: 'cap', value: 1e-7 }),
   coil: ACLOOP({ id: 'L1', type: 'inductor', value: 0.01 }),
   night: SENSE({ id: 'R1', type: 'resistor', value: 1e5 }, { id: 'S1', type: 'ldr', value: 1e5 }, 'yellow'),
-  plant: SENSE({ id: 'S1', type: 'resistor', value: 2.2e4 }, { id: 'R1', type: 'resistor', value: 2.2e4 }, 'green'),
+  plant: SENSE(
+    { id: 'S1', type: 'resistor', value: 2.2e4 },
+    { id: 'R1', type: 'resistor', value: 2.2e4 },
+    'green',
+    1e4,
+  ),
   mos: {
     parts: [
       { id: 'B1', type: 'battery', value: 9, x: 80, y: 220, rot: 90 },
@@ -446,11 +492,11 @@ const CIR = {
   },
   lamp: {
     parts: [
-      { id: 'B1', type: 'battery', value: 5, x: 80, y: 200, rot: 90 },
+      { id: 'B1', type: 'battery', value: 3.7, x: 80, y: 200, rot: 90 },
       { id: 'S1', type: 'switch', on: true, x: 160, y: 80 },
-      { id: 'R1', type: 'resistor', value: 100, x: 280, y: 140 },
+      { id: 'R1', type: 'resistor', value: 68, x: 280, y: 140 },
       { id: 'L1', type: 'led', color: 'white', x: 360, y: 200, rot: 90 },
-      { id: 'R2', type: 'resistor', value: 100, x: 400, y: 80 },
+      { id: 'R2', type: 'resistor', value: 68, x: 400, y: 80 },
       { id: 'L2', type: 'led', color: 'white', x: 480, y: 200, rot: 90 },
     ],
     wires: [
@@ -464,6 +510,63 @@ const CIR = {
     ],
   },
 }
+const CLOCK = {
+  parts: [
+    { id: 'B1', type: 'battery', value: 9, x: 80, y: 220, rot: 90 },
+    { id: 'R1', type: 'resistor', value: 1e4, x: 220, y: 120, rot: 90 },
+    { id: 'R2', type: 'resistor', value: 6.8e4, x: 220, y: 260, rot: 90 },
+    { id: 'C1', type: 'ecap', value: 1e-5, x: 220, y: 380, rot: 90 },
+    { id: 'U1', type: 'timer', x: 360, y: 220 },
+    { id: 'R3', type: 'resistor', value: 470, x: 460, y: 220 },
+    { id: 'L1', type: 'led', color: 'red', x: 540, y: 320, rot: 90 },
+  ],
+  wires: [
+    W('w1', [80, 180], [80, 60], [360, 60], [360, 180]),
+    W('w2', [220, 60], [220, 80]),
+    W('w3', [220, 160], [220, 220], [320, 220]),
+    W('w4', [220, 300], [220, 320], [280, 320], [280, 240], [320, 240]),
+    W('w5', [320, 200], [280, 200], [280, 240]),
+    W('w6', [220, 320], [220, 340]),
+    W('w7', [220, 420], [220, 440]),
+    W('w8', [360, 260], [360, 440]),
+    W('w9', [400, 220], [420, 220]),
+    W('w10', [500, 220], [540, 220], [540, 280]),
+    W('w11', [540, 360], [540, 440], [80, 440], [80, 260]),
+  ],
+}
+Object.assign(CIR, {
+  zener: ladder({ id: 'B1', type: 'battery', value: 9 }, [
+    { top: { id: 'R1', type: 'resistor', value: 470 } },
+    { down: [{ id: 'D1', type: 'zener', value: 5.1, rot: 270 }] },
+    { down: [{ id: 'R2', type: 'resistor', value: 4700 }] },
+  ]),
+  pnp: {
+    parts: [
+      { id: 'B1', type: 'battery', value: 9, x: 80, y: 220, rot: 90 },
+      { id: 'S1', type: 'switch', on: true, x: 160, y: 260, rot: 90 },
+      { id: 'R1', type: 'resistor', value: 1e4, x: 220, y: 140 },
+      { id: 'Q1', type: 'pnp', x: 320, y: 140 },
+      { id: 'L1', type: 'led', color: 'green', x: 340, y: 240, rot: 90 },
+      { id: 'R2', type: 'resistor', value: 470, x: 340, y: 340, rot: 90 },
+    ],
+    wires: [
+      W('w1', [80, 180], [80, 60], [340, 60], [340, 100]),
+      W('w2', [260, 140], [280, 140]),
+      W('w3', [180, 140], [160, 140], [160, 220]),
+      W('w4', [160, 300], [160, 400]),
+      W('w5', [340, 180], [340, 200]),
+      W('w6', [340, 280], [340, 300]),
+      W('w7', [340, 380], [340, 400], [80, 400], [80, 260]),
+    ],
+  },
+  gate: chipTester({ type: 'gate', kind: 'and' }, [{ type: 'switch' }, { type: 'switch' }]),
+  dff: chipTester({ type: 'dff' }, [{ type: 'switch' }, { type: 'button' }], true),
+  timer: CLOCK,
+  pin: ladder({ id: 'P1', type: 'pin', n: 9, value: 2.5 }, [
+    { top: { id: 'R1', type: 'resistor', value: 330 } },
+    { down: [{ id: 'L1', type: 'led', color: 'blue' }] },
+  ]),
+})
 const FUZZ = clone0(CIR.amp)
 FUZZ.parts.find((p) => p.id === 'R2').value = 1e5
 function clone0(o) {
@@ -712,6 +815,126 @@ const PARTS = {
       reads: [['LED current', 'L1']],
     },
   },
+  pnp: {
+    line: 'Switches the plus side of a load.',
+    does: 'A PNP is the mirror image of an NPN. It sits between plus and the load. Pull its base down towards ground through a resistor, and current flows from emitter to collector. Leave the base at the plus voltage, and it is off.',
+    marks:
+      'The type is printed on the flat side, such as 2N3906 or BC557. In the drawing the arrow points in, towards the base. The order of the legs is not the same for each type, so check the data sheet.',
+    fails:
+      'It fails like an NPN: too much current or heat, and then it is always on or always off. If it never turns off, check that the base really gets up to the plus voltage.',
+    vals: [
+      ['2N3906', 'Small jobs, up to 0.2 A'],
+      ['BC557', 'Small jobs, up to 0.1 A'],
+      ['1 kΩ to 10 kΩ', 'A good base resistor for switching'],
+    ],
+    live: {
+      doc: 'pnp',
+      tip: 'The switch pulls the base down, and the light comes on.',
+      power: 'S1',
+      reads: [
+        ['LED current', 'L1'],
+        ['Base current', 'R1'],
+      ],
+    },
+  },
+  zener: {
+    line: 'Holds a steady voltage.',
+    does: 'A Zener diode works like a normal diode in one direction. In the other direction it blocks until its own voltage is reached, and then it lets current through and holds that voltage. You use it that way round, always with a resistor before it.',
+    marks:
+      'The dark stripe is the cathode, and here it goes to plus. The voltage is in the name: 1N4733A is 5.1 V, and BZX55C5V1 has 5V1 in it, which also means 5.1 V.',
+    fails:
+      'Too much heat usually makes it a plain wire, so the output falls to 0 V. That happens when the resistor before it is too small.',
+    vals: [
+      ['3.3 V', 'Limiting a signal for a 3.3 V chip'],
+      ['5.1 V', 'A simple steady voltage'],
+      ['0.5 W', 'What a normal small one can take'],
+    ],
+    live: {
+      doc: 'zener',
+      tip: 'Change the battery from 7 V to 12 V and press Show voltage. The top of the Zener diode hardly moves.',
+      controls: [{ part: 'B1', label: 'Battery voltage', unit: 'V', min: 0, max: 12, step: 0.5 }],
+      reads: [
+        ['Zener current', 'D1'],
+        ['Load current', 'R2'],
+      ],
+    },
+  },
+  gate: {
+    line: 'Gives 1 or 0, depending on two inputs.',
+    does: 'A logic gate looks at its inputs and answers with a high or a low voltage. AND needs both inputs high. OR needs one or both. NAND and NOR give the opposite answers. XOR wants exactly one input high.',
+    marks:
+      'The number on the chip tells the kind: 74HC08 is AND, 74HC32 is OR, 74HC00 is NAND, 74HC02 is NOR and 74HC86 is XOR. One chip holds four gates.',
+    fails:
+      'An input that is connected to nothing can read as anything. Tie every unused input to plus or to ground. More than 7 V destroys the 74HC types.',
+    vals: [
+      ['2 V to 6 V', 'Supply for the 74HC types'],
+      ['About 5 mA', 'A good output current. 25 mA is the limit'],
+      ['10 kΩ', 'From an input to ground, when a switch drives it'],
+    ],
+    live: {
+      doc: 'gate',
+      tip: 'Click the two switches on the bench. The LED only lights when both are on.',
+      reads: [['LED current', 'L1']],
+    },
+  },
+  dff: {
+    line: 'Remembers one bit.',
+    does: 'A flip-flop looks at its data input only at one moment: when the clock input goes from low to high. It keeps that value on its output Q until the next clock. The second output is always the opposite.',
+    marks:
+      'The common type is 74HC74, with two flip-flops in one chip. The small triangle in the drawing marks the clock input. The real chip also has set and clear legs, which you tie to plus when you do not use them.',
+    fails:
+      'A button on the clock input can count several times, because the metal bounces. Loose inputs give random results.',
+    vals: [
+      ['74HC74', 'Two of them in one chip'],
+      ['2 V to 6 V', 'Supply for the 74HC types'],
+    ],
+    live: {
+      doc: 'dff',
+      tip: 'Set the upper switch, then press the button. Only then does the chip take over the value.',
+      reads: [
+        ['Red LED (Q)', 'L1'],
+        ['Green LED (not Q)', 'L2'],
+      ],
+    },
+  },
+  timer: {
+    line: 'Makes a steady blink or a tone.',
+    does: 'A 555 watches the voltage of a capacitor. Below one third of the supply it turns its output on. Above two thirds it turns the output off and empties the capacitor. So it swings between the two, and the resistors and the capacitor set the speed.',
+    marks:
+      'NE555 is the classic type. Names such as TLC555 or LMC555 are newer ones that use less power and also run from 3 V. The dot marks leg 1.',
+    fails:
+      'If it does not blink, check that the reset leg (4) goes to plus. The classic type pulls short bursts of current, so put a 100 nF capacitor next to it.',
+    vals: [
+      ['4.5 V to 16 V', 'Supply for the classic NE555'],
+      ['200 mA', 'The most its output can handle'],
+      ['1 kΩ to 1 MΩ', 'Good resistor values for the timing'],
+    ],
+    live: {
+      doc: 'timer',
+      tip: 'Make R2 smaller and it blinks faster.',
+      controls: [{ part: 'R2', label: 'R2, sets the speed', unit: 'Ω', min: 1e4, max: 2.2e5, list: E12L() }],
+      reads: [['LED current', 'L1']],
+    },
+  },
+  pin: {
+    line: 'A leg of a small computer that your program controls.',
+    does: 'As an output, a pin gives 5 V or 0 V. It can also switch between them about 500 times each second, and then an LED looks dimmer. As an input, it only measures the voltage and takes almost no current.',
+    marks:
+      'On an Arduino Uno the digital pins are 0 to 13, and the analog inputs are A0 to A5. A small wave ~ next to a number means the pin can dim.',
+    fails:
+      'Too much current damages the pin for good. So does a voltage above its supply. Many boards, such as the ESP32, use 3.3 V and not 5 V.',
+    vals: [
+      ['20 mA', 'The most you should take from one Arduino Uno pin'],
+      ['5 V', 'Arduino Uno'],
+      ['3.3 V', 'ESP32 and most newer boards'],
+    ],
+    live: {
+      doc: 'pin',
+      tip: 'Lower the average voltage. The pulses get shorter and the LED gets dimmer.',
+      controls: [{ part: 'P1', label: 'Average voltage', unit: 'V', min: 0, max: 5, step: 0.1 }],
+      reads: [['LED current', 'L1']],
+    },
+  },
   opamp: {
     line: 'Makes the difference between two voltages much bigger.',
     does: 'An op amp has two inputs and one output. It moves its output until both inputs are at the same voltage. With two resistors you decide how many times bigger the signal gets. It needs its own supply.',
@@ -800,7 +1023,7 @@ const PROJECTS = {
       'Build the circuit on a breadboard. Leave the battery out for now.',
       'Check the transistor legs with its data sheet.',
       'Connect the battery. Cover the sensor with your hand. The LED should come on.',
-      'If it comes on too early, use a smaller resistor than 100 kΩ. If it comes on too late, use a bigger one.',
+      'If it comes on too early, while the room is still light, use a bigger resistor than 100 kΩ. If it comes on too late, use a smaller one.',
       'Put the sensor where the light of the LED does not reach it. If not, the lamp will flicker.',
       'Move the parts to a small box and close it.',
     ],
@@ -812,7 +1035,7 @@ const PROJECTS = {
     time: '1 to 2 hours',
     cost: 'Low',
     need: [placeOf('voltage-divider'), placeOf('npn-switch')],
-    how: 'Wet soil lets a little current pass between two metal pins. That current feeds the transistor, and the LED glows. When the soil dries, its resistance rises and the light goes out.',
+    how: 'Wet soil lets a little current pass between two metal pins. That current feeds the transistor, and the LED glows. When the soil dries, its resistance rises and the light goes out. A 10 kΩ resistor protects the transistor if the pins touch.',
     doc: 'plant',
     tip: 'Slide to let the soil dry out.',
     controls: [{ part: 'S1', label: 'Soil (more is drier)', unit: 'Ω', min: 1e3, max: 1e6, list: E12L() }],
@@ -820,6 +1043,7 @@ const PROJECTS = {
     parts: [
       ['npn', {}, 'NPN transistor, 2N3904'],
       ['resistor', { value: 2.2e4 }, '22 kΩ resistor'],
+      ['resistor', { value: 1e4 }, '10 kΩ resistor, for the base'],
       ['resistor', { value: 330 }, '330 Ω resistor'],
       ['led', { color: 'green' }, 'Green LED'],
       ['button', {}, 'Push button'],
@@ -827,7 +1051,7 @@ const PROJECTS = {
     ],
     steps: [
       'Take two steel nails or a ready-made soil probe.',
-      'Build the circuit. The two pins go where the soil resistor is in the drawing.',
+      'Build the circuit. The two pins go where the soil resistor is in the drawing. Do not leave out the 10 kΩ resistor at the base.',
       'Put the pins in wet soil, about 3 cm apart. The LED should glow.',
       'Let the soil dry for some days and see when the light goes out.',
       'Change the 22 kΩ resistor to move that point.',
@@ -912,33 +1136,39 @@ const PROJECTS = {
     time: '2 weekends',
     cost: 'High',
     need: [placeOf('power-and-heat'), placeOf('switching-regulators'), placeOf('lithium')],
-    how: 'Each LED has its own resistor, so all of them get the same current. A ready-made charging chip looks after the battery.',
+    how: 'Each LED has its own resistor, so all of them get the same current. A ready-made charger module fills the cell from USB. The LEDs run from the cell, not from USB.',
     doc: 'lamp',
-    tip: 'Change one resistor. Only that LED changes.',
+    tip: 'Change one resistor. Only that LED changes. Then lower the cell voltage. The light gets dimmer as the cell gets empty.',
     power: 'S1',
-    controls: [{ part: 'R1', label: 'Resistor for the first LED', unit: 'Ω', min: 47, max: 1e4, list: E12L() }],
+    controls: [
+      { part: 'B1', label: 'Cell voltage (4.2 full, 3.0 empty)', unit: 'V', min: 3, max: 4.2, step: 0.1 },
+      { part: 'R1', label: 'Resistor for the first LED', unit: 'Ω', min: 47, max: 1e4, list: E12L() },
+    ],
     reads: [
       ['First LED', 'L1'],
       ['Second LED', 'L2'],
     ],
     parts: [
       ['led', { color: 'white' }, 'White LED, 6 pieces'],
-      ['resistor', { value: 100 }, '100 Ω resistor, 6 pieces'],
+      ['resistor', { value: 68 }, '68 Ω resistor, 6 pieces'],
       ['mosfet', {}, 'Small MOSFET'],
       ['cap', {}, '100 nF capacitor, 3 pieces'],
       ['switch', {}, 'Slide switch'],
       ['battery', { value: 3.7 }, 'Lithium cell with a built-in protection board'],
+      [null, {}, 'Lithium charger module with battery protection, for one 3.7 V cell, with a USB socket on it'],
     ],
     steps: [
-      'Test the LED part on a breadboard with 5 V from USB.',
-      'Draw the schematic on your computer.',
-      'Place the parts. Put the USB socket on the edge.',
+      'Test the LED part on a breadboard with a bench supply set to 3.7 V, or with three rechargeable AA cells (3.6 V). Do not use 5 V from USB. That is too much for these resistors.',
+      'Check that the charging current of the module fits your cell. A common limit is half of the capacity: 500 mA for a 1000 mAh cell.',
+      'Draw the schematic on your computer. USB goes only into the charger module. The cell goes only to the battery pads of the module (B+ and B-). The LEDs get their power only from its output pads (OUT+ and OUT-).',
+      'Place the parts. Put the charger module on the edge, so that you can reach its USB socket.',
       'Draw the copper lines. Make the supply lines wide.',
       'Print the board on paper, full size, and lay your real parts on it. Then order it. The board often takes one or two weeks to arrive.',
-      'Solder the smallest parts first. Check for short circuits before you connect the battery.',
+      'Solder the smallest parts first. Check for short circuits. Do the first test with a bench supply set to 3.7 V and a current limit of 100 mA, not with the cell.',
+      'Connect the cell last, only to B+ and B-. Check plus and minus twice before you do it.',
     ],
     careful:
-      'Only use a lithium cell with a protection board. Never solder on the cell itself, and never charge it while you sleep.',
+      'Never connect USB 5 V straight to the cell. It can catch fire. Only charge it through the charger module. Only use a lithium cell with a protection board. Never solder on the cell itself, and never charge it while you sleep.',
   },
 }
 
@@ -948,6 +1178,8 @@ export {
   TRACKS,
   STATE,
   MODKEY,
+  CORE,
+  moduleName,
   placeOf,
   OHM,
   W,
