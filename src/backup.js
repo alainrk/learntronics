@@ -4,7 +4,8 @@ import { tx } from './i18n.js'
 
 /* Progress as a file, so people can move it to another browser or keep a copy.
    A file can come from anybody. So nothing is copied from it as it is: every value is checked first. */
-const APP = 'learntronics',
+const APP = 'ohmero',
+  OLD_APP = 'learntronics', // the first name of the site, so older files still load
   VERSION = 1
 
 /* What is allowed in a saved circuit */
@@ -100,10 +101,10 @@ function unpack(text, projects, lessons) {
   } catch {
     throw new Error(tx('This file is damaged, or it is not a progress file.'))
   }
-  if (f?.app !== APP || !Number.isInteger(f.version))
-    throw new Error(tx('This is not a progress file. Its name usually starts with “learntronics-progress”.'))
+  if (![APP, OLD_APP].includes(f?.app) || !Number.isInteger(f.version))
+    throw new Error(tx('This is not a progress file. Its name usually starts with “ohmero-progress”.'))
   if (f.version > VERSION)
-    throw new Error(tx('This file comes from a newer version of Learntronics. Reload this page and try again.'))
+    throw new Error(tx('This file comes from a newer version of Ohmero. Reload this page and try again.'))
   const out = { done: [], last: null, projects: {}, circuits: [], bench: null, damaged: 0 }
   if (Array.isArray(f.done)) out.done = lessons.filter((s) => f.done.includes(s))
   if (lessons.includes(f.last)) out.last = f.last

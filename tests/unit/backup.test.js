@@ -16,9 +16,13 @@ function memory(data = {}, full) {
 }
 const led = { doc: EXAMPLES.led.doc, note: 'mine', speed: 1, probes: [null, [120, 100]] }
 const move = (from, to) => merge(to, unpack(pack(from, PROJ), PROJ, ALL))
-const file = (x) => JSON.stringify({ app: 'learntronics', version: 1, ...x })
+const file = (x) => JSON.stringify({ app: 'ohmero', version: 1, ...x })
 
 describe('moving progress', () => {
+  it('still loads files saved under the old name', () => {
+    const old = JSON.stringify({ app: 'learntronics', version: 1, done: ['safety'] })
+    expect(unpack(old, PROJ, ALL).done).toEqual(['safety'])
+  })
   it('brings everything to an empty browser', () => {
     const from = memory({
       done: { 'ohms-law': true, 'first-led': false, safety: true },

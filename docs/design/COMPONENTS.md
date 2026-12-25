@@ -57,7 +57,7 @@ The name with a schematic line under it: wire, zigzag resistor, wire, red contac
 | `icon.svg`, `icon-512.png`, `icon-180.png` | App icon, 40 px and up |
 | `icon-small.svg`, `icon-32.png` | Browser tab, under 40 px |
 
-Keep one letter height of free space around it. Smallest width 120 px. Letters and line always have the same colour. Only the contact is red.
+Keep one letter height of free space around it. Smallest width 75 px. Letters and line always have the same colour. Only the contact is red.
 
 ## Motion
 

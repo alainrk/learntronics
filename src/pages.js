@@ -456,7 +456,7 @@ function systemPage(main) {
     sec(
       'logo',
       'Logo',
-      `<p>The line under the name is a schematic: a wire, a zigzag resistor and a wire, ending in a red contact. The line and the letters use the text colour. Only the contact is red.</p><div class="lg-show"><div data-theme="light">${LOGO}</div><div data-theme="dark">${LOGO}</div></div><div class="lg-icons">${[96, 48].map((n) => appIcon(n)).join('')}${[32, 20].map((n) => appIcon(n)).join('')}</div><p class="small">Below 40 px the icon drops the zigzag and keeps the L and the contact. Keep clear space of one letter height around the logo. Smallest logo width is 120 px.</p>`,
+      `<p>The line under the name is a schematic: a wire, a zigzag resistor and a wire, ending in a red contact. The line and the letters use the text colour. Only the contact is red.</p><div class="lg-show"><div data-theme="light">${LOGO}</div><div data-theme="dark">${LOGO}</div></div><div class="lg-icons">${[96, 48].map((n) => appIcon(n)).join('')}${[32, 20].map((n) => appIcon(n)).join('')}</div><p class="small">The icon is an Ω, for ohm and for the O of the name. Below 40 px its line gets thicker. Keep clear space of one letter height around the logo. Smallest logo width is 75 px.</p>`,
     ) +
     sec(
       'type',
