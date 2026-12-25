@@ -1,0 +1,973 @@
+import { DEFAULTS, LEDC, PARTNAME, PIN, PINNAME, icon, partSvg } from './parts.js'
+import { $, $$, E12LIST, clone, el, esc, store, toast, valueSlider, viewSwitch } from './ui.js'
+import { Board, G, amps, geometry, pathOf, pinsAt, volts, watts } from './board.js'
+import { EXAMPLES, GROUPS } from './content.js'
+import { fmt } from './sim.js'
+import { TRY, TRYSPEED } from './pages.js'
+
+const SPEEDS = [
+  [1, 'Real time'],
+  [0.1, '10 times slower'],
+  [0.01, '100 times slower'],
+  [0.001, '1000 times slower'],
+]
+const PREFIX = {
+  battery: 'B',
+  resistor: 'R',
+  led: 'L',
+  diode: 'D',
+  cap: 'C',
+  ecap: 'C',
+  inductor: 'L',
+  button: 'S',
+  switch: 'S',
+  pot: 'P',
+  npn: 'Q',
+  mosfet: 'M',
+  opamp: 'U',
+  source: 'V',
+  ground: 'G',
+  ldr: 'R',
+}
+const FIELDS = {
+  battery: [['value', 'Voltage', 'V', 0.5, 24]],
+  resistor: [['value', 'Resistance', 'Ω', 1, 1e7]],
+  ldr: [['value', 'Resistance (more in the dark)', 'Ω', 100, 1e6]],
+  pot: [['value', 'Full resistance', 'Ω', 100, 1e6]],
+  cap: [['value', 'Capacitance', 'F', 1e-12, 1e-5]],
+  ecap: [['value', 'Capacitance', 'F', 1e-7, 1e-2]],
+  inductor: [['value', 'Inductance', 'H', 1e-6, 10]],
+  source: [
+    ['amp', 'Height of the wave', 'V', 0.001, 20],
+    ['freq', 'Frequency', 'Hz', 0.1, 2e4],
+  ],
+}
+
+function sandboxPage(main, arg) {
+  document.body.classList.add('full')
+  main.innerHTML = `<h1 class="sr">Sandbox</h1><div class="sb">
+  <div class="sb-bar"><span class="name" id="sbName"></span>
+    <button class="btn sb-tog" id="togDraw" type="button" aria-expanded="false">${icon('drawer')}Parts</button>
+    <div class="grp" role="toolbar" aria-label="Tools">
+      ${[
+        ['select', 'Select and move (V)', 'select'],
+        ['wire', 'Draw a wire (W)', 'wire'],
+        ['rotate', 'Rotate a part (R)', 'rotate'],
+        ['delete', 'Delete (Del)', 'trash'],
+      ]
+        .map(
+          (t) =>
+            `<button class="btn icon" type="button" data-tool="${t[0]}" aria-pressed="false" aria-label="${t[1]}" title="${t[1]}">${icon(t[2])}</button>`,
+        )
+        .join('')}
+      <button class="btn icon" type="button" id="undo" aria-label="Undo (Ctrl Z)" title="Undo (Ctrl Z)">${icon('undo')}</button><button class="btn icon" type="button" id="redo" aria-label="Redo (Ctrl Y)" title="Redo (Ctrl Y)">${icon('redo')}</button></div>
+    <div class="grp"><button class="btn main" type="button" id="run" style="min-width:112px"></button><label class="sr" for="speed">Simulation speed</label><select class="field" id="speed">${SPEEDS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div>
+    <div class="grp" id="sbView"><button class="btn" type="button" id="volt" aria-pressed="false" aria-label="Show voltage" title="Show voltage"><b aria-hidden="true">Volts</b></button><button class="btn icon" type="button" id="scopeB" aria-pressed="true" aria-label="Oscilloscope" title="Oscilloscope">${icon('scope')}</button><button class="btn" type="button" id="files">${icon('folder')}Circuits</button></div>
+  </div>
+  <div class="sb-stage"><div class="sb-draw" id="draw"><label class="sr" for="pq">Search parts</label><input class="field" id="pq" type="search" placeholder="Search parts" autocomplete="off"><div id="bins"></div></div>
+  <div class="sb-mid"><div class="sb-warn" id="warn" role="status" aria-live="polite"></div><div class="sb-can" id="can"><div class="zoom"><button class="btn icon" type="button" id="zo" aria-label="Zoom out">${icon('minus')}</button><button class="btn icon" type="button" id="zi" aria-label="Zoom in">${icon('plus')}</button><button class="btn icon" type="button" id="zf" aria-label="Fit the circuit in the window">${icon('fit')}</button></div></div>
+    <section class="scope" id="scope" aria-label="Oscilloscope"></section></div>
+  <aside class="sb-insp" id="insp" aria-label="Selected part"></aside></div></div><dialog id="dlg" aria-labelledby="dlgT"></dialog>`
+  const can = $('#can'),
+    insp = $('#insp'),
+    warn = $('#warn'),
+    cover = $('.zoom', can)
+  let doc = { parts: [], wires: [] },
+    name = '',
+    tool = 'select',
+    undo = [],
+    redo = [],
+    speed = 1,
+    view = store.get('sbView', 'bench'),
+    b,
+    drag = null,
+    neu = null,
+    cursor = null,
+    probes = [],
+    saved = true,
+    note = '',
+    box = [0, 0, 600, 400]
+
+  /* Loading and saving */
+  function load(d, o = {}) {
+    doc = clone(d)
+    doc.wires.forEach(colour)
+    name = o.name || 'New circuit'
+    note = o.note || ''
+    speed = o.speed || 1
+    probes = ['A', 'B'].map((ch, i) => ({ ch, at: o.probes?.[i] || null }))
+    undo = []
+    redo = []
+    saved = true
+    $('#speed').value = speed
+    b?.stop()
+    b?.svg.remove()
+    b = new Board(can, doc, {
+      edit: true,
+      view,
+      box,
+      label: 'Your circuit',
+      speed,
+      probes,
+      showV: $('#volt').getAttribute('aria-pressed') === 'true',
+      overlay,
+      onframe: frame,
+    })
+    b.onsample = sample
+    can.prepend(b.svg)
+    trace.length = 0
+    for (let i = 0; i < 150 && doc.parts.length; i++) b.step(1 / 60)
+    select(null)
+    fit()
+    title()
+    scopeHead()
+  }
+  /* Opening another circuit never throws work away: unsaved work is kept in the list */
+  const keep = () => {
+    if (saved || !doc.parts.length) return
+    const all = store.get('circuits', {}),
+      n = 'Not saved: ' + name.replace(/^Not saved: /, '')
+    all[n] = { doc: clone(doc), note, speed, probes: probes.map((p) => p.at) }
+    if (store.set('circuits', all)) toast(`Your last circuit is kept as “${n}”.`)
+  }
+  const title = () => {
+    $('#sbName').innerHTML = `${esc(name)}<small>${saved ? 'Saved' : 'Not saved yet'}</small>`
+  }
+  const colour = (w) => {
+    if (w.col) return
+    const g = geometry(doc.parts, (p) => [p.x, p.y, p.rot || 0], doc.wires),
+      k = g.net[g.at.get(w.p[0].join(','))],
+      P = doc.parts
+    w.col = P.some((p) => p.type === 'ground' && g.net[g.pins[p.id][0]] === k)
+      ? 'black'
+      : P.some((p) => p.type === 'battery' && g.net[g.pins[p.id][0]] === k)
+        ? 'red'
+        : P.some((p) => p.type === 'battery' && g.net[g.pins[p.id][1]] === k)
+          ? 'black'
+          : ['yellow', 'blue', 'green', 'orange'][k % 4]
+  }
+  const snap = () => JSON.stringify(doc)
+  const push = (s) => {
+    undo.push(s || snap())
+    if (undo.length > 80) undo.shift()
+    redo = []
+    saved = false
+    title()
+  }
+  const restore = (from, to) => {
+    if (!from.length) return
+    to.push(snap())
+    const d = JSON.parse(from.pop())
+    doc.parts = d.parts
+    doc.wires = d.wires
+    if (!find(b.sel)) b.sel = null
+    changed()
+    panel()
+  }
+  const find = (id) => doc.parts.find((p) => p.id === id) || doc.wires.find((w) => w.id === id)
+  const isWire = (o) => !!o?.p && !o.type
+  function changed() {
+    const f = document.activeElement?.closest?.('.board [data-id],.board [data-wire]'),
+      k = f && (f.dataset.id || f.dataset.wire)
+    b.build()
+    if (k) focusOn(k)
+    $('#undo').disabled = !undo.length
+    $('#redo').disabled = !redo.length
+    hint()
+    store.set('current', { doc, name, note, speed, saved, probes: probes.map((p) => p.at) })
+  }
+  const focusOn = (k) => b.svg.querySelector(`[data-id="${k}"],[data-wire="${k}"]`)?.focus({ preventScroll: true })
+  function hint() {
+    $('.hint', can)?.remove()
+    if (!doc.parts.length)
+      can.append(
+        el(
+          `<div class="hint"><h3>Your bench is empty</h3><p>Drag a battery from the drawer to start, or open a circuit that is already built.</p><button class="btn main" type="button" data-ex="led">Start with an LED</button><button class="btn" type="button" data-open>See all examples</button></div>`,
+        ),
+      )
+  }
+
+  /* Panel for the selected part */
+  let live = []
+  function select(id) {
+    b.sel = id
+    b.draw()
+    panel()
+  }
+  function panel() {
+    const o = find(b.sel)
+    live = []
+    insp.classList.toggle('none', !o)
+    if (!o) {
+      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${esc(name)}</h2><p>${esc(note || 'Drag parts from the drawer. Drag from a leg to draw a wire.')}</p><div><h3 style="margin-bottom:8px">How it works</h3><ul><li>Select a part to change its value.</li><li>Click a button or switch to use it.</li><li>Red dashed circles are legs that are not connected.</li></ul></div>`
+      return
+    }
+    if (isWire(o)) {
+      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">Wire</h2><dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>Voltage</dt><dd></dd></div></dl><fieldset class="sw"><legend>Colour</legend>${['red', 'black', 'yellow', 'blue', 'green', 'orange'].map((c) => `<label style="background:var(--jump-${c})"><input type="radio" name="wc" value="${c}" ${o.col === c ? 'checked' : ''} aria-label="${c}"></label>`).join('')}</fieldset><div class="acts"><button class="btn" type="button" data-a="break">${icon('cut')}${o.broken ? 'Mend the wire' : 'Break the wire'}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>`
+      const d = $$('dd', insp)
+      live = [
+        () => {
+          const wi = doc.wires.indexOf(o)
+          d[0].textContent = amps(Math.max(0, ...b.g.edges.filter((e) => e.wi === wi).map((e) => Math.abs(e.i || 0))))
+        },
+        () => {
+          const v = b.netV(o.p[0])
+          d[1].textContent = v == null ? 'none' : volts(v)
+        },
+      ]
+      $('.sw', insp).onchange = (e) => {
+        push()
+        o.col = e.target.value
+        changed()
+      }
+      return
+    }
+    insp.innerHTML = `<div class="insp-h">${partSvg(o, 'bench', 84)}<div><h2>${PARTNAME[o.type]}</h2><span class="val">${o.id}</span></div></div><div id="flds" style="display:grid;gap:12px"></div>${o.type === 'ground' ? '<p>This point is 0 V. Every other voltage is measured from here.</p>' : `<dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>${o.type === 'opamp' ? 'Output voltage' : 'Voltage across it'}</dt><dd></dd></div><div><dt>Power</dt><dd></dd></div></dl>`}<div class="acts"><button class="btn" type="button" data-a="rot">${icon('rotate')}Rotate</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>${PINNAME[o.type] && o.type !== 'ground' ? `<div><b>Connect to the oscilloscope</b><div class="acts" style="margin-top:8px">${PIN[o.type].map((_, i) => `<button class="btn" type="button" data-probe="${i}">${icon('probe')}${PINNAME[o.type][i]}</button>`).join('')}</div></div>` : ''}<a href="#part-${o.type}">Read about this part</a>`
+    const F = $('#flds', insp)
+    for (const [k, l, u, mn, mx] of FIELDS[o.type] || []) {
+      const lg = mx / mn > 100
+      const lst = lg
+        ? u === 'F' || u === 'H'
+          ? Array.from({ length: 44 }, (_, i) => [1, 2.2, 4.7][i % 3] * 10 ** (-12 + Math.floor(i / 3)))
+          : u === 'Hz'
+            ? Array.from({ length: 18 }, (_, i) => [1, 2, 5][i % 3] * 10 ** (-1 + Math.floor(i / 3)))
+            : u === 'V'
+              ? Array.from({ length: 14 }, (_, i) => [1, 2, 5][i % 3] * 10 ** (-3 + Math.floor(i / 3)))
+              : E12LIST
+        : null
+      let armed = false
+      const s = valueSlider({
+        label: l,
+        unit: u,
+        min: mn,
+        max: mx,
+        step: 0.5,
+        list: lst,
+        value: o[k],
+        on: (v) => {
+          if (!armed) {
+            push()
+            armed = true
+            setTimeout(() => (armed = false), 700)
+          }
+          o[k] = v
+          b.draw()
+          store.set('current', { doc, name, note, speed, probes: probes.map((p) => p.at) })
+          $('#undo').disabled = false
+        },
+      })
+      F.append(s)
+    }
+    if (o.type === 'pot') {
+      const s = el(
+          `<div><label for="potp"><b>Turn the knob</b></label><input type="range" id="potp" min="0" max="1" step=".01" value="${o.pos}"></div>`,
+        ),
+        r = $('input', s),
+        p = () => r.style.setProperty('--p', r.value * 100 + '%')
+      p()
+      r.oninput = () => {
+        o.pos = +r.value
+        p()
+        b.draw()
+        saved = false
+      }
+      F.append(s)
+    }
+    if (o.type === 'led' || o.type === 'source') {
+      const k = o.type === 'led' ? 'color' : 'shape',
+        opts = k === 'color' ? Object.keys(LEDC) : ['sine', 'square', 'triangle']
+      const s = el(
+        `<label><b>${k === 'color' ? 'Colour' : 'Shape of the wave'}</b><select class="field" id="opt">${opts.map((x) => `<option ${o[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`,
+      )
+      $('select', s).onchange = (e) => {
+        push()
+        o[k] = e.target.value
+        changed()
+        panel()
+      }
+      F.append(s)
+    }
+    if (o.type === 'switch' || o.type === 'button') {
+      const s = el(
+        `<label class="onoff"><input type="checkbox" id="swc" ${o.on ? 'checked' : ''}><span>${o.type === 'button' ? 'Hold the button down' : 'Switch on'}</span></label>`,
+      )
+      $('input', s).onchange = (e) => {
+        o.on = e.target.checked
+        b.draw()
+      }
+      F.append(s)
+    }
+    const d = $$('.reads dd', insp)
+    if (d.length)
+      live = [
+        () => {
+          const q = b.q[o.id]
+          if (!q) return
+          const t = [amps(q.i), volts(q.v), watts(q.p)]
+          t.forEach((x, i) => {
+            if (d[i].textContent !== x) d[i].textContent = x
+          })
+        },
+      ]
+  }
+  insp.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a,
+      o = find(b.sel),
+      pr = e.target.closest('[data-probe]')
+    if (pr) {
+      const at = pinsAt(o, [o.x, o.y, o.rot || 0])[+pr.dataset.probe],
+        free = probes.find((p) => !p.at) || (probes.push(probes.shift()), probes[1])
+      free.at = at
+      probes.sort((x, y) => (x.ch < y.ch ? -1 : 1))
+      trace.length = 0
+      scope(true)
+      b.draw()
+      scopeHead()
+      toast('Probe ' + free.ch + ' is connected.')
+    }
+    if (a === 'del') remove(o.id)
+    if (a === 'rot') turn(o.id)
+    if (a === 'break') {
+      push()
+      o.broken = !o.broken
+      changed()
+      panel()
+    }
+  })
+
+  /* Editing */
+  function remove(id) {
+    push()
+    doc.parts = b.doc.parts = doc.parts.filter((p) => p.id !== id)
+    doc.wires = b.doc.wires = doc.wires.filter((w) => w.id !== id)
+    b.sel = null
+    changed()
+    panel()
+    toast('Deleted. Press Undo to get it back.')
+  }
+  function turn(id) {
+    const p = doc.parts.find((p) => p.id === id)
+    if (!p) return
+    push()
+    p.rot = ((p.rot || 0) + 90) % 360
+    changed()
+  }
+  const newId = (pre) => {
+    let n = 1
+    while (find(pre + n)) n++
+    return pre + n
+  }
+  function add(type, x, y) {
+    push()
+    const id = newId(PREFIX[type])
+    doc.parts.push({ id, type, ...clone(DEFAULTS[type]), x, y, rot: 0 })
+    changed()
+    select(id)
+    focusOn(id)
+  }
+  const tidy = (p) =>
+    p
+      .filter((q, i) => !i || q[0] !== p[i - 1][0] || q[1] !== p[i - 1][1])
+      .filter(
+        (q, i, a) =>
+          !i ||
+          i === a.length - 1 ||
+          !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])),
+      )
+  const corner = (a, c, flip) =>
+    a[0] === c[0] || a[1] === c[1] ? [a, c] : flip ? [a, [a[0], c[1]], c] : [a, [c[0], a[1]], c]
+  function addWire(p) {
+    p = tidy(p)
+    if (p.length < 2) return
+    push()
+    const w = { id: newId('W'), p }
+    doc.wires.push(w)
+    colour(w)
+    changed()
+    select(w.id)
+  }
+  function moveTo(id, x, y, from) {
+    const old = JSON.parse(from),
+      p0 = old.parts.find((p) => p.id === id),
+      p = doc.parts.find((p) => p.id === id)
+    if (p.x === x && p.y === y) return
+    p.x = x
+    p.y = y
+    const a = pinsAt(p0, [p0.x, p0.y, p0.rot || 0]).map(String),
+      z = pinsAt(p, [x, y, p.rot || 0])
+    old.wires.forEach((w0) => {
+      const w = doc.wires.find((w) => w.id === w0.id)
+      let q = clone(w0.p)
+      const s = a.indexOf(String(q[0])),
+        t = a.indexOf(String(q[q.length - 1]))
+      if (s < 0 && t < 0) return
+      if (s >= 0 && t >= 0) q = q.map((r) => [r[0] + x - p0.x, r[1] + y - p0.y])
+      else if (s >= 0) q = [...corner(z[s], q[0], Math.abs(q[1][0] - q[0][0]) > 0), ...q.slice(1)]
+      else
+        q = [...q.slice(0, -1), ...corner(q[q.length - 1], z[t], Math.abs(q[q.length - 2][1] - q[q.length - 1][1]) > 0)]
+      w.p = tidy(q)
+      if (w.p.length < 2) w.p = [z[0], z[0]]
+    })
+    for (const pr of probes)
+      if (pr.at && pr.from) {
+        const i = a.indexOf(String(pr.from))
+        if (i >= 0) pr.at = z[i]
+      }
+    changed()
+  }
+  /* Pointer */
+  const at = (e) => {
+      const m = b.svg.getScreenCTM().inverse(),
+        p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m)
+      return [p.x, p.y]
+    },
+    sn = (v) => Math.round(v / G) * G,
+    grid = (p) => [sn(p[0]), sn(p[1])]
+  can.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.board') || e.button) return
+    const pin = e.target.closest('[data-pin]'),
+      pt = e.target.closest('[data-id]'),
+      wr = e.target.closest('[data-wire]'),
+      p = at(e)
+    if (tool === 'wire' || (pin && tool === 'select')) {
+      const q = pin ? pin.dataset.pin.split(',').map(Number) : grid(p)
+      if (neu && tool === 'wire') {
+        finish(q)
+        return
+      }
+      neu = { from: q, to: q, down: p }
+      can.setPointerCapture(e.pointerId)
+      b.draw()
+      return
+    }
+    const id = pt?.dataset.id || wr?.dataset.wire
+    if (tool === 'delete') {
+      if (id) remove(id)
+      return
+    }
+    if (tool === 'rotate') {
+      if (pt) turn(id)
+      return
+    }
+    can.setPointerCapture(e.pointerId)
+    if (pt) {
+      const o = find(id)
+      for (const r of probes) r.from = r.at
+      drag = { id, o: [o.x - p[0], o.y - p[1]], from: snap(), moved: false }
+      if (o.type === 'button') {
+        o.on = true
+        drag.hold = true
+      }
+      select(id)
+      return
+    }
+    if (wr) {
+      select(id)
+      focusOn(id)
+      return
+    }
+    drag = { pan: [e.clientX, e.clientY], box: [...b.box] }
+  })
+  can.addEventListener('pointermove', (e) => {
+    if (neu) {
+      neu.to = grid(at(e))
+      neu.moved = neu.moved || String(neu.to) !== String(neu.from)
+      b.draw()
+      return
+    }
+    if (!drag) return
+    if (drag.pan) {
+      const r = b.svg.getBoundingClientRect(),
+        k = Math.max(drag.box[2] / r.width, drag.box[3] / r.height),
+        dx = e.clientX - drag.pan[0],
+        dy = e.clientY - drag.pan[1]
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return
+      drag.moved = true
+      box = b.box = [drag.box[0] - dx * k, drag.box[1] - dy * k, drag.box[2], drag.box[3]]
+      b.svg.setAttribute('viewBox', box.join(' '))
+      return
+    }
+    const p = at(e),
+      x = sn(p[0] + drag.o[0]),
+      y = sn(p[1] + drag.o[1]),
+      o = find(drag.id)
+    if (x !== o.x || y !== o.y) {
+      drag.moved = true
+      moveTo(drag.id, x, y, drag.from)
+    }
+  })
+  can.addEventListener('pointerup', (e) => {
+    if (neu) {
+      if (neu.moved && tool !== 'wire') finish(grid(at(e)))
+      else if (neu.moved && Math.hypot(...at(e).map((v, i) => v - neu.down[i])) > 12) finish(grid(at(e)))
+      else if (tool !== 'wire') {
+        neu = null
+        b.draw()
+      }
+      return
+    }
+    if (!drag) return
+    const o = find(drag.id)
+    if (drag.pan && !drag.moved) select(null)
+    if (o) {
+      if (drag.moved) push(drag.from)
+      else if (o.type === 'switch') {
+        o.on = !o.on
+      }
+      if (drag.hold) o.on = false
+      b.draw()
+      panel()
+      focusOn(o.id)
+      $('#undo').disabled = !undo.length
+    }
+    drag = null
+  })
+  const finish = (q) => {
+    const f = neu.from
+    neu = null
+    if (String(q) !== String(f)) addWire(corner(f, q))
+    else b.draw()
+  }
+  function overlay() {
+    let s = ''
+    if (neu)
+      s += `<path class="w-new" d="${pathOf(corner(neu.from, neu.to))}"/><circle class="cur" r="9" cx="${neu.to[0]}" cy="${neu.to[1]}"/>`
+    if (cursor && tool === 'wire')
+      s += `<g class="cur"><path d="M${cursor[0] - 14} ${cursor[1]}h28M${cursor[0]} ${cursor[1] - 14}v28"/><circle r="9" cx="${cursor[0]}" cy="${cursor[1]}"/></g>`
+    return s
+  }
+  can.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.target.closest('.board')) return
+      e.preventDefault()
+      zoom(e.deltaY > 0 ? 1.1 : 1 / 1.1, at(e))
+    },
+    { passive: false },
+  )
+  function zoom(k, c) {
+    const [x, y, w, h] = box
+    c = c || [x + w / 2, y + h / 2]
+    k = Math.max(200 / w, Math.min(2400 / w, k))
+    box = b.box = [c[0] - (c[0] - x) * k, c[1] - (c[1] - y) * k, w * k, h * k]
+    b.svg.setAttribute('viewBox', box.join(' '))
+  }
+  function fit() {
+    const q = doc.parts
+      .flatMap((p) => [
+        [p.x - 60, p.y - 60],
+        [p.x + 130, p.y + 60],
+      ])
+      .concat(doc.wires.flatMap((w) => w.p))
+    if (!q.length) box = [0, 0, 600, 400]
+    else {
+      const X = q.map((r) => r[0]),
+        Y = q.map((r) => r[1]),
+        a = Math.min(...X) - 10,
+        c = Math.min(...Y) - 10
+      box = [a, c, Math.max(420, Math.max(...X) + 10 - a), Math.max(300, Math.max(...Y) + 30 - c)]
+    }
+    b.box = box
+    b.draw()
+  }
+  $('#zi').onclick = () => zoom(0.8)
+  $('#zo').onclick = () => zoom(1.25)
+  $('#zf').onclick = fit
+  /* Keyboard */
+  const keys = (e) => {
+    if (!can.isConnected) {
+      removeEventListener('keydown', keys)
+      return
+    }
+    if (e.target.matches('input,select,textarea') || $('#dlg').open) return
+    const k = e.key.toLowerCase(),
+      o = find(b.sel),
+      f = document.activeElement?.closest?.('.board [data-id],.board [data-wire]')
+    if ((e.ctrlKey || e.metaKey) && k === 'z') {
+      e.preventDefault()
+      e.shiftKey ? restore(redo, undo) : restore(undo, redo)
+      return
+    }
+    if ((e.ctrlKey || e.metaKey) && k === 'y') {
+      e.preventDefault()
+      restore(redo, undo)
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const dir = { arrowleft: [-G, 0], arrowright: [G, 0], arrowup: [0, -G], arrowdown: [0, G] }[k]
+    if (tool === 'wire' && (dir || k === 'enter') && !e.target.closest('button')) {
+      e.preventDefault()
+      cursor =
+        cursor ||
+        (o && !isWire(o) ? pinsAt(o, [o.x, o.y, o.rot || 0])[0] : [sn(box[0] + box[2] / 2), sn(box[1] + box[3] / 2)])
+      if (dir) cursor = [cursor[0] + dir[0], cursor[1] + dir[1]]
+      else if (neu) {
+        const q = cursor
+        finish(q)
+        setTool('wire')
+        cursor = q
+      } else neu = { from: cursor, to: cursor, down: cursor }
+      if (neu) neu.to = cursor
+      b.draw()
+      return
+    }
+    if (k === 'escape') {
+      if (neu) {
+        neu = null
+        b.draw()
+      } else if (tool !== 'select') setTool('select')
+      else select(null)
+      $('#draw').classList.remove('open')
+      return
+    }
+    if ((k === 'enter' || k === ' ') && f) {
+      e.preventDefault()
+      const id = f.dataset.id || f.dataset.wire
+      if (b.sel === id && o && (o.type === 'switch' || o.type === 'button')) o.on = !o.on
+      select(id)
+      focusOn(id)
+      return
+    }
+    if (dir && f && o && !isWire(o)) {
+      e.preventDefault()
+      for (const r of probes) r.from = r.at
+      const s = snap()
+      moveTo(o.id, o.x + dir[0], o.y + dir[1], s)
+      push(s)
+      $('#undo').disabled = false
+      return
+    }
+    if (e.target.closest('button') && !f) return
+    if ((k === 'delete' || k === 'backspace') && o) {
+      e.preventDefault()
+      remove(o.id)
+    } else if (k === 'r' && o && !isWire(o)) {
+      turn(o.id)
+    } else if (k === 'w') setTool('wire')
+    else if (k === 'v') setTool('select')
+  }
+  addEventListener('keydown', keys)
+  function setTool(t) {
+    tool = t
+    neu = null
+    cursor = null
+    can.dataset.tool = t
+    $$('[data-tool]', main).forEach((x) => x.matches('button') && x.setAttribute('aria-pressed', x.dataset.tool === t))
+    b?.draw()
+  }
+  $$('button[data-tool]', main).forEach(
+    (x) =>
+      (x.onclick = () => {
+        const t = x.dataset.tool,
+          o = find(b.sel)
+        if (t === 'delete' && o) return remove(o.id)
+        if (t === 'rotate' && o && !isWire(o)) return turn(o.id)
+        setTool(t)
+        toast(
+          {
+            select: 'Select: drag parts to move them.',
+            wire: 'Wire: click where it starts, then where it ends. Arrow keys and Enter work too.',
+            rotate: 'Rotate: click a part.',
+            delete: 'Delete: click a part or a wire.',
+          }[t],
+        )
+      }),
+  )
+  $('#undo').onclick = () => restore(undo, redo)
+  $('#redo').onclick = () => restore(redo, undo)
+
+  /* Parts drawer: drag, click or press Enter */
+  function bins() {
+    const q = $('#pq').value.trim().toLowerCase()
+    const h = GROUPS.map(([g, l]) => [
+      g,
+      l.filter((t) => PARTNAME[t].toLowerCase().includes(q) || g.toLowerCase().includes(q)),
+    ])
+      .filter((x) => x[1].length)
+      .map(
+        ([g, l]) =>
+          `<h3>${g}</h3><div class="bin">${l.map((t) => `<button type="button" data-add="${t}">${partSvg({ type: t }, 'bench', 90)}${PARTNAME[t]}</button>`).join('')}</div>`,
+      )
+      .join('')
+    $('#bins').innerHTML = h || `<p class="empty">No part called “${esc(q)}”. Try a shorter word, such as “cap”.</p>`
+  }
+  bins()
+  $('#pq').oninput = bins
+  let ghost = null
+  const middle = () => {
+    let x = sn(box[0] + box[2] / 2),
+      y = sn(box[1] + box[3] / 2)
+    while (doc.parts.some((p) => Math.abs(p.x - x) < 60 && Math.abs(p.y - y) < 60)) {
+      y += 80
+      if (y > box[1] + box[3]) {
+        y = sn(box[1] + 60)
+        x += 100
+      }
+    }
+    return [x, y]
+  }
+  $('#bins').addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('[data-add]')
+    if (!t) return
+    ghost = { type: t.dataset.add, x: e.clientX, y: e.clientY }
+  })
+  const gm = (e) => {
+    if (!can.isConnected) {
+      removeEventListener('pointermove', gm)
+      removeEventListener('pointerup', gu)
+      return
+    }
+    if (!ghost) return
+    if (!ghost.el && Math.hypot(e.clientX - ghost.x, e.clientY - ghost.y) > 8) {
+      ghost.el = el(
+        `<div style="position:fixed;z-index:99;pointer-events:none;translate:-50% -50%">${partSvg({ type: ghost.type }, view, 120)}</div>`,
+      )
+      document.body.append(ghost.el)
+      if (innerWidth <= 1100) $('#draw').classList.remove('open')
+    }
+    if (ghost.el) {
+      ghost.el.style.left = e.clientX + 'px'
+      ghost.el.style.top = e.clientY + 'px'
+    }
+  }
+  const gu = (e) => {
+    if (!ghost) return
+    const g = ghost
+    setTimeout(() => (ghost = null))
+    if (!g.el) return
+    g.el.remove()
+    const r = can.getBoundingClientRect()
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom)
+      add(g.type, ...grid(at(e)))
+  }
+  addEventListener('pointermove', gm)
+  addEventListener('pointerup', gu)
+  $('#bins').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-add]')
+    if (t && !ghost?.el) {
+      add(t.dataset.add, ...middle())
+      if (innerWidth <= 1100) {
+        $('#draw').classList.remove('open')
+      }
+    }
+  })
+  $('#togDraw').onclick = () => {
+    const o = $('#draw').classList.toggle('open')
+    $('#togDraw').setAttribute('aria-expanded', o)
+  }
+
+  /* Run, speed, view */
+  const runB = () => {
+    $('#run').innerHTML = b.running ? icon('pause') + 'Pause' : icon('play') + 'Run'
+  }
+  $('#run').onclick = () => {
+    b.running = !b.running
+    runB()
+  }
+  $('#speed').onchange = (e) => {
+    speed = b.speed = +e.target.value
+    trace.length = 0
+    scopeHead()
+  }
+  $('#sbView').prepend(
+    viewSwitch(view, (v) => {
+      view = v
+      store.set('sbView', v)
+      b.setView(v)
+    }),
+  )
+  $('#volt').onclick = (e) => {
+    b.showV = !b.showV
+    e.currentTarget.setAttribute('aria-pressed', b.showV)
+    b.paint(0)
+  }
+
+  /* Oscilloscope */
+  const trace = []
+  let scopeOn = store.get('scope', innerWidth > 700),
+    wtxt = ''
+  const T = () => 2.5 * speed
+  function sample(s) {
+    const l = trace[trace.length - 1]
+    if (l && s.t - l[0] < T() / 500 && s.t >= l[0]) return
+    if (l && s.t < l[0]) trace.length = 0
+    trace.push([s.t, ...probes.map((p) => (p.at ? b.netV(p.at) : null))])
+    while (trace.length && trace[0][0] < s.t - T()) trace.shift()
+  }
+  function scope(on) {
+    scopeOn = on
+    store.set('scope', on)
+    $('#scope').hidden = !on
+    $('#scopeB').setAttribute('aria-pressed', on)
+  }
+  $('#scopeB').onclick = () => scope(!scopeOn)
+  let sc = {}
+  function scopeHead() {
+    $('#scope').innerHTML =
+      `<div class="scope-h"><h2>Oscilloscope</h2>${probes.map((p) => `<span class="ch ${p.ch.toLowerCase()}"><b>${p.ch}</b>${p.at ? `<span>highest <span class="val" data-m="${p.ch}"></span></span><button class="btn quiet icon" style="margin:0" type="button" data-un="${p.ch}" aria-label="Take probe ${p.ch} off">${icon('x')}</button>` : '<span>not connected</span>'}</span>`).join('')}<span class="val" id="scale"></span><button class="btn quiet icon" type="button" id="scX" aria-label="Close the oscilloscope">${icon('down')}</button></div>${probes.some((p) => p.at) ? '<svg class="tr" role="img" aria-label="Voltage over time for each probe"></svg>' : '<p style="padding:8px 14px 20px;margin:0">Pick a part, then use “Connect to the oscilloscope” to see how its voltage moves.</p>'}`
+    sc = {
+      svg: $('#scope .tr'),
+      scale: $('#scale'),
+      m: Object.fromEntries($$('#scope [data-m]').map((x) => [x.dataset.m, x])),
+    }
+    $('#scX').onclick = () => scope(false)
+    $$('#scope [data-un]').forEach(
+      (x) =>
+        (x.onclick = () => {
+          probes.find((p) => p.ch === x.dataset.un).at = null
+          b.draw()
+          scopeHead()
+        }),
+    )
+    scope(scopeOn)
+  }
+  let tick = 0
+  function frame(b) {
+    if (++tick % 3 === 0) live.forEach((f) => f())
+    const t = (b.warns || [])
+      .slice(0, 2)
+      .map((w) => `<div class="msg warn">${icon('warn')}<div><b>${w.p.id}:</b> ${w.text}</div></div>`)
+      .join('')
+    if (t !== wtxt) {
+      wtxt = t
+      warn.innerHTML = t
+    }
+    if (!scopeOn || !sc.svg || tick % 2) return
+    const w = sc.svg.clientWidth,
+      h = 172,
+      all = trace.flatMap((r) => [r[1], r[2]]).filter((v) => v != null),
+      mx = Math.max(0.05, ...all),
+      mn = Math.min(0, ...all),
+      need = Math.max(mx / 3.4, -mn / (mn < -0.02 ? 3.4 : 99)),
+      div = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find((d) => d >= need * 0.999) || 20,
+      half = mn < -0.02,
+      sq = half ? h / 8 : h / 5,
+      zero = half ? h / 2 : h - sq * 0.7,
+      y = (v) => zero - (v / div) * sq * (half ? 1 : 1.0),
+      t1 = b.sim.t,
+      x = (t) => w - ((t1 - t) / T()) * w
+    let g = ''
+    for (let i = 0; i <= 10; i++) g += `<path class="gl" d="M${(i * w) / 10} 0V${h}"/>`
+    for (let v = zero % sq; v < h; v += sq) g += `<path class="gl" d="M0 ${v}H${w}"/>`
+    probes.forEach((p, i) => {
+      if (!p.at) return
+      const pts = trace.filter((r) => r[i + 1] != null)
+      if (pts.length > 1) {
+        g += `<path class="t${p.ch.toLowerCase()}" d="M${pts.map((r) => x(r[0]).toFixed(1) + ' ' + y(r[i + 1]).toFixed(1)).join('L')}"/>`
+        const l = pts[pts.length - 1]
+        g += `<text class="l${p.ch.toLowerCase()}" x="${w - 18}" y="${Math.max(14, Math.min(h - 4, y(l[i + 1]) - 8 + (i ? 22 : 0)))}">${p.ch}</text>`
+      }
+      if (sc.m[p.ch] && pts.length) sc.m[p.ch].textContent = volts(Math.max(...pts.map((r) => r[i + 1])))
+    })
+    sc.svg.innerHTML = g + `<path class="zero" d="M0 ${zero}H${w}"/><text x="6" y="${zero - 5}">0 V</text>`
+    const st = `${fmt(T() / 10, 's')} and ${fmt(div, 'V')} per square`
+    if (sc.scale.textContent !== st) sc.scale.textContent = st
+  }
+
+  /* Circuits: examples and saved */
+  const dlg = $('#dlg')
+  function openDlg() {
+    const mine = store.get('circuits', {})
+    dlg.innerHTML = `<div class="dlg-h"><h2 id="dlgT">Circuits</h2><button class="btn quiet icon" type="button" data-close aria-label="Close">${icon('x')}</button></div><div class="dlg-b"><form class="save-row"><label for="cn">Save this circuit as<input class="field" id="cn" value="${esc(name)}" maxlength="50" autocomplete="off"></label><button class="btn main">${icon('save')}Save</button></form><div id="sv" role="status"></div>
+    <div><h3 style="margin-bottom:10px">Your circuits</h3>${
+      Object.keys(mine).length
+        ? `<ul class="mine">${Object.keys(mine)
+            .map(
+              (k) =>
+                `<li><button class="btn" type="button" data-mine="${esc(k)}">${esc(k)}</button><button class="btn icon bad" type="button" data-rm="${esc(k)}" aria-label="Delete ${esc(k)}">${icon('trash')}</button></li>`,
+            )
+            .join('')}</ul>`
+        : '<div class="empty-box">Nothing saved yet. Circuits you save stay in this browser, on this computer.</div>'
+    }</div>
+    <div><h3 style="margin-bottom:10px">Examples</h3><div class="exs"><button type="button" data-new><b>Empty bench</b>Start from nothing.</button>${Object.entries(
+      EXAMPLES,
+    )
+      .map(([k, x]) => `<button type="button" data-ex="${k}"><b>${x.name}</b>${x.note}</button>`)
+      .join('')}</div></div></div>`
+    if (!dlg.open) dlg.showModal()
+    $('form', dlg).onsubmit = (e) => {
+      e.preventDefault()
+      const n = $('#cn').value.trim() || 'My circuit',
+        all = store.get('circuits', {})
+      all[n] = { doc, note, speed, probes: probes.map((p) => p.at) }
+      if (store.set('circuits', all)) {
+        name = n
+        saved = true
+        title()
+        dlg.close()
+        toast(`Saved “${n}” in this browser.`)
+      } else
+        $('#sv').innerHTML =
+          `<div class="msg err">${icon('x')}<div><b>We could not save.</b> This browser is blocking storage. Turn off private mode, or keep this page open.</div></div>`
+    }
+  }
+  $('#files').onclick = openDlg
+  main.addEventListener('click', mc)
+  function mc(e) {
+    if (!can.isConnected) {
+      main.removeEventListener('click', mc)
+      return
+    }
+    const c = e.target.closest('button')
+    if (!c) return
+    const d = c.dataset
+    if ('open' in d) openDlg()
+    if ('close' in d) dlg.close()
+    if (d.ex) {
+      const x = EXAMPLES[d.ex]
+      keep()
+      load(x.doc, x)
+      changed()
+      dlg.close()
+      runB()
+    }
+    if ('new' in d) {
+      keep()
+      load({ parts: [], wires: [] })
+      changed()
+      dlg.close()
+    }
+    if (d.mine) {
+      const x = store.get('circuits', {})[d.mine]
+      keep()
+      load(x.doc, { ...x, name: d.mine })
+      changed()
+      dlg.close()
+    }
+    if (d.rm) {
+      const a = store.get('circuits', {})
+      delete a[d.rm]
+      store.set('circuits', a)
+      openDlg()
+    }
+  }
+  setTool('select')
+  const cur = store.get('current', null)
+  if (arg && EXAMPLES[arg]) load(EXAMPLES[arg].doc, EXAMPLES[arg])
+  else if (arg && PIN[arg]) {
+    const s = TRY[arg]
+    load(s ? s : EXAMPLES.led.doc, {
+      name: 'Try it: ' + PARTNAME[arg],
+      note: 'Change the value and see what happens.',
+      speed: TRYSPEED?.[arg],
+    })
+  } else if (cur?.doc) {
+    load(cur.doc, cur)
+    saved = cur.saved !== false
+    title()
+  } else load(EXAMPLES.smooth.doc, EXAMPLES.smooth)
+  $('#undo').disabled = $('#redo').disabled = true
+  hint()
+  runB()
+  if (!arg && !cur && innerWidth > 1100) select('L1')
+  return () => {
+    b.stop()
+    removeEventListener('keydown', keys)
+    removeEventListener('pointermove', gm)
+    removeEventListener('pointerup', gu)
+    main.removeEventListener('click', mc)
+    document.body.classList.remove('full')
+  }
+}
+
+export { sandboxPage }

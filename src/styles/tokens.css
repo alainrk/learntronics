@@ -1,0 +1,161 @@
+/* Learntronics design values.
+   Every colour holds both themes: light-dark(daylight desk, evening desk).
+   Set data-theme="light" or data-theme="dark" on any element to force a theme for it. */
+@font-face {
+  font-family: Andika;
+  src: url(fonts/andika-latin-400-normal.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Andika;
+  src: url(fonts/andika-latin-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Andika;
+  src: url(fonts/andika-latin-400-italic.woff2) format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  src: url(fonts/zilla-slab-latin-600-normal.woff2) format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  src: url(fonts/zilla-slab-latin-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Kalam;
+  src: url(fonts/kalam-latin-400-normal.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fira Mono';
+  src: url(fonts/fira-mono-latin-500-normal.woff2) format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fira Mono';
+  src: url(fonts/fira-mono-latin-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+/* Greek files carry Ω, so 4.7 kΩ is drawn in one typeface */
+@font-face {
+  font-family: 'Fira Mono';
+  src: url(fonts/fira-mono-greek-500-normal.woff2) format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0370-03FF;
+}
+@font-face {
+  font-family: 'Fira Mono';
+  src: url(fonts/fira-mono-greek-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0370-03FF;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Desk and paper */
+  --bg: light-dark(#dfc69e, #241a13);
+  --grain: light-dark(#b9935a55, #00000055);
+  --lamp: light-dark(#fff8e4aa, #ffb85a38);
+  --surface: light-dark(#fffefb, #2d2721);
+  --surface-2: light-dark(#f2efe6, #3a322a);
+  --ink: light-dark(#22302b, #f5ede1);
+  --ink-soft: light-dark(#465049, #c8bcab);
+  --line: light-dark(#d3cdbd, #51473c);
+  --line-strong: light-dark(#7d7768, #94887a);
+
+  /* Action */
+  --accent: light-dark(#1b55a6, #92bff6);
+  --accent-ink: light-dark(#ffffff, #0c213d);
+  --accent-soft: light-dark(#e4edf9, #2a3b52);
+  --focus: light-dark(#1b55a6, #ffd45c);
+
+  /* Messages: text colour and a quiet ground for each */
+  --ok: light-dark(#1d6b3a, #86d79f);
+  --ok-soft: light-dark(#e2f2e5, #21392a);
+  --warn: light-dark(#8a4b00, #f7c266);
+  --warn-soft: light-dark(#fff0cc, #453416);
+  --danger: light-dark(#ab231b, #ffa093);
+  --danger-soft: light-dark(#fde6e1, #4b2521);
+  --hazard: light-dark(#ffcf33, #e8b820);
+  --hazard-ink: #221a05;
+
+  /* Circuit */
+  --mat: light-dark(#1f6a5d, #14423a);
+  --mat-line: light-dark(#3a8375, #24594f);
+  --mat-ink: light-dark(#f1fbf7, #e4f3ed);
+  --wire: light-dark(#22302b, #efe6d8);
+  --grid: light-dark(#dfe3da, #40382f);
+  --current: light-dark(#ffcc26, #ffd75e);
+  --current-edge: light-dark(#4d3300, #2b1c00);
+  --volt-low: light-dark(#2459b8, #7fb0ff);
+  --volt-high: light-dark(#c2281d, #ff9384);
+  --probe-a: light-dark(#0f6f8f, #69cbe8);
+  --probe-b: light-dark(#a8327d, #f39bd0);
+  --scope: light-dark(#12302b, #0c1f1b);
+  --scope-line: #2f5a51;
+
+  /* Jumper wires, used for the five tracks too */
+  --jump-red: #c93a2e;
+  --jump-black: #2b2e2d;
+  --jump-blue: #2f6fbf;
+  --jump-yellow: #e5b02a;
+  --jump-green: #3c8f55;
+  --jump-orange: #d9742b;
+
+  /* Desk bits */
+  --tape: light-dark(#f5e6ae, #d3c17f);
+  --tape-ink: #352d14;
+  --cork: light-dark(#c99a62, #4a3423);
+  --drawer: light-dark(#8d5f30, #3f2c1d);
+  --drawer-edge: light-dark(#68431d, #2a1c12);
+
+  /* Type */
+  --font-body: Andika, 'Trebuchet MS', sans-serif;
+  --font-title: 'Zilla Slab', Rockwell, Georgia, serif;
+  --font-value: 'Fira Mono', Menlo, Consolas, monospace;
+  --font-note: Kalam, 'Segoe Print', cursive;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(1.9rem, 1.4rem + 2.1vw, 2.9rem);
+
+  /* Shape and rhythm. Every gap is a multiple of --space */
+  --space: 8px;
+  --space-half: calc(var(--space) * 0.5);
+  --space-2: calc(var(--space) * 2);
+  --space-3: calc(var(--space) * 3);
+  --space-4: calc(var(--space) * 4);
+  --space-6: calc(var(--space) * 6);
+  --radius: 8px;
+  --radius-s: 4px;
+  --target: 44px;
+  --shadow:
+    0 1px 0 light-dark(#fff8, #fff1) inset, 0 2px 3px light-dark(#5a3c1433, #0007),
+    0 8px 20px light-dark(#5a3c1426, #0005);
+  --shadow-up: 0 3px 5px light-dark(#5a3c1440, #0008), 0 18px 40px light-dark(#5a3c1440, #0009);
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
