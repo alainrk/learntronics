@@ -21,24 +21,24 @@ export default {
     heading: 'What a microcontroller is',
     blocks: [
       {
-        p: 'A {microcontroller} is a complete tiny computer in one chip. It has no screen and no keyboard. In place of them it has **pins**, and your program decides what they do.',
+        p: 'A {microcontroller} is a complete small computer in one chip. It has no screen or keyboard. It has **pins**, and your program decides what they do.',
       },
-      { h: 'Why not just gates and a 555?' },
+      { h: 'Why use one instead of gates and a 555' },
       {
-        p: 'With chips and resistors, every change means new parts. With a microcontroller you change a line of code. One chip for a few coins can blink, measure, count, wait for weeks and talk to your phone.',
+        p: 'With gates and a 555, every change means new parts. With a microcontroller you change a line of code. One cheap chip can blink an LED, measure, count, wait for weeks and send data to your phone.',
       },
       { h: 'What a pin can do' },
       {
         list: [
           '**Digital output:** give `0 V` or the supply voltage.',
-          '**Digital input:** tell if a voltage is high or low.',
+          '**Digital input:** read if a voltage is high or low.',
           '**Analog input:** measure a voltage and give you a number.',
           '**{PWM} output:** switch very fast, to dim a light or slow down a motor.',
         ],
       },
       {
         careful:
-          'A pin is weak. On an Arduino Uno, take at most `20 mA` from one pin. An LED with a resistor is fine. A motor, a relay or an LED strip is not.',
+          'A pin gives only a small current. On an Arduino Uno, take at most `20 mA` from one pin. An LED with a resistor is fine. A motor, a relay or an LED strip is not.',
       },
       { h: 'Two boards for beginners' },
       {
@@ -53,7 +53,7 @@ export default {
         ],
       },
       {
-        p: 'Both are programmed with the same free software, the Arduino IDE, and in almost the same way. This course uses the pin numbers of the Arduino Uno. The programs in the next lessons run right here in the page, so you can start without buying anything.',
+        p: 'Both are programmed with the same free software, the Arduino IDE, and in almost the same way. This course uses the pin numbers of the Arduino Uno. Most programs in the next lessons run here in the page, so you can start without buying anything.',
       },
       { key: 'Needs WiFi or sleeps on a battery: ESP32. First steps: Arduino Uno.' },
       {
@@ -71,22 +71,22 @@ export default {
     heading: 'First program: blink',
     blocks: [
       {
-        p: 'This is the first program that almost everybody writes. Press Run and watch the LED. Pin 13 of the Arduino drives it through a resistor.',
+        p: 'Blinking an LED is the usual first program. Press Run and watch the LED. Pin 13 of the Arduino drives it through a resistor.',
       },
       { code: BLINK, circuit: 'blink', reads: [I('D', 'LED current', 1)] },
       { h: 'Line by line' },
       {
         list: [
           '`setup()` runs once, when the board gets power.',
-          '`loop()` starts after that and repeats forever.',
-          '`pinMode(13, OUTPUT)` says that pin 13 will give a voltage, not measure one.',
+          '`loop()` runs after that and repeats forever.',
+          '`pinMode(13, OUTPUT)` makes pin 13 an output, so it gives a voltage.',
           '`digitalWrite(13, HIGH)` puts `5 V` on the pin. `LOW` puts `0 V`.',
           '`delay(1000)` waits for 1000 milliseconds, which is one second.',
           'Text after `//` is a note for people. The board ignores it.',
         ],
       },
       {
-        p: 'Three small things break most first programs: a missing `;` at the end of a line, a missing `}`, and wrong capital letters. `digitalwrite` is not the same as `digitalWrite`. Try it: take away a `;` and press Run.',
+        p: 'The most common mistakes in a first program are a missing `;` at the end of a line, a missing `}`, and wrong capital letters. `digitalwrite` is not the same as `digitalWrite`. Try it: remove a `;` and press Run.',
       },
       { key: 'setup runs once. loop runs forever.' },
       {
@@ -123,7 +123,7 @@ void loop() {
     minutes: 12,
     heading: 'Buttons and sensors',
     blocks: [
-      { p: 'Now the board listens. Press Run, and then hold the button in the circuit.' },
+      { p: 'This program reads a button. Press Run, and then hold the button in the circuit.' },
       {
         code: `void setup() {
   pinMode(2, INPUT_PULLUP);
@@ -142,11 +142,11 @@ void loop() {
       },
       { h: 'Why LOW means pressed' },
       {
-        p: 'The button sits between the pin and {ground}. When it is open, the pin would hang in the air. `INPUT_PULLUP` turns on a {pull-up resistor} inside the chip, so the pin reads `HIGH`. Pressing joins it to ground, and it reads `LOW`. It feels backwards, but it saves you a part.',
+        p: 'The button sits between the pin and {ground}. When it is open, the pin is connected to nothing. `INPUT_PULLUP` turns on a {pull-up resistor} inside the chip, so the pin reads `HIGH`. Pressing joins it to ground, and it reads `LOW`. You save a resistor this way.',
       },
       { h: 'Measuring a voltage' },
       {
-        p: 'The pins A0 to A5 can measure. The part inside that does it is called an {ADC}. It turns `0` to `5 V` into a number from `0` to `1023`. Turn the knob while this program runs.',
+        p: 'The pins A0 to A5 can measure. The part inside the chip that does it is called an {ADC}. It turns `0` to `5 V` into a number from `0` to `1023`. Turn the knob while this program runs.',
       },
       {
         code: `void setup() {
@@ -167,7 +167,7 @@ void loop() {
         reads: [V('A', 'At pin A0', 1)],
       },
       {
-        p: '`Serial.println` sends text to your computer. It is your best tool to find mistakes: print what the board really measures. On a real board you open the serial monitor in the Arduino IDE.',
+        p: '`Serial.println` sends text to your computer. Use it to find mistakes: print what the board measures. On a real board you open the serial monitor in the Arduino IDE.',
       },
       {
         p: 'Note the `5.0`. With whole numbers only, the language drops everything after the point: `5 / 2` is `2`. One number with a point is enough to get `2.5`.',
@@ -223,7 +223,7 @@ void loop() {
     heading: 'Dimming and speed control with PWM',
     blocks: [
       {
-        p: 'A digital pin can only give `0 V` or `5 V`. So how can it dim an LED? It switches on and off about 500 times each second. Your eye sees only the average. This is {PWM}.',
+        p: 'A digital pin can only give `0 V` or `5 V`. To dim an LED, it switches on and off about 500 times each second, and your eye sees only the average. This is {PWM}.',
       },
       {
         code: `void setup() {
@@ -246,18 +246,18 @@ void loop() {
         reads: [I('D', 'LED current, average', 1), V('P', 'Pin, average')],
       },
       {
-        p: '`analogWrite` takes a number from `0`, always off, to `255`, always on. `128` means on for half of the time. The name is misleading: the output is never really in between.',
+        p: '`analogWrite` takes a number from `0`, always off, to `255`, always on. `128` means on for half of the time. The name is misleading: at any moment the output is either `0 V` or `5 V`.',
       },
-      { h: 'A new word: for' },
+      { h: 'The for loop' },
       {
         p: '`for` counts. It has three parts: where to start, how long to go on, and what to do after each round. Here it takes `level` from 0 to 255 in steps of 5.',
       },
-      { h: 'Good to know' },
+      { h: 'PWM pins, duty cycle and motors' },
       {
         list: [
           'On the Uno only the pins 3, 5, 6, 9, 10 and 11 can do this. They have a small `~` next to the number.',
           'The share of the time that it is on is called the **duty cycle**.',
-          'It works for motors too. A motor is too slow to follow the pulses, so it runs at a part of its speed. But it needs a transistor, as you will see soon.',
+          'It works for motors too. A motor is too slow to follow the pulses, so it runs at a part of its speed. But it needs a transistor, as a later lesson shows.',
         ],
       },
       { key: 'PWM gives full voltage for a part of the time.' },
@@ -271,7 +271,7 @@ void loop() {
 
   analogWrite(9, 128);
 }`,
-        task: 'Let the knob on A0 set the brightness. Remember: the knob gives 0 to 1023, and the LED wants 0 to 255.',
+        task: 'Let the knob on A0 set the brightness. The knob gives 0 to 1023, and the LED wants 0 to 255.',
         circuit: 'knob',
         controls: [{ part: 'K', key: 'pos', label: 'Knob', unit: '', min: 0, max: 1, step: 0.01 }],
         reads: [V('A', 'At pin A0'), I('D', 'LED current, average', 1)],
@@ -300,7 +300,7 @@ void loop() {
     heading: 'Talking to modules: I2C, SPI and serial',
     blocks: [
       {
-        p: 'A display has thousands of dots. Nobody wants a wire for each. So the board and the module talk: they send bits one after another through a few wires. There are three common ways.',
+        p: 'A display has thousands of dots, far too many for one wire each. So the board and the module send bits one after another through a few wires. There are three common ways.',
       },
       {
         table: [
@@ -311,7 +311,7 @@ void loop() {
           ['Typical', 'sensors, small displays', 'colour displays, SD cards', 'GPS, talking to a computer'],
         ],
       },
-      { h: 'I2C: two wires for everybody' },
+      { h: 'I2C: two shared wires' },
       {
         p: '{I2C} has a data wire, `SDA`, and a clock wire, `SCL`. Every module has an address, like a house number. The board calls an address, and only that module answers.',
       },
@@ -319,7 +319,7 @@ void loop() {
         p: 'On the Uno, `SDA` is A4 and `SCL` is A5. On most ESP32 boards they are pins 21 and 22. Both wires need a {pull-up resistor|pull-up resistors}. Most modules already have them.',
       },
       {
-        p: 'You do not write the bits yourself. Somebody has already done it, in a **library**. You install it in the Arduino IDE. This program reads a temperature sensor called BME280. It needs the real module, so you can only read it here:',
+        p: 'You do not have to program the single bits. A **library** does it, and you install it in the Arduino IDE. This program reads a temperature sensor called BME280. It needs the real module, so you can only read it here:',
       },
       {
         show: `#include <Wire.h>
@@ -357,7 +357,7 @@ void loop() {
         answers: [
           [
             'Both answer at once and the data is wrong.',
-            'Yes. Two houses with the same number. Many modules have a small pad or a pin to change the address.',
+            'Yes. Both have the same address, so both answer the call. Many modules have a small pad or a pin to change the address.',
             true,
           ],
           ['The faster one wins.', 'Not quite. They talk at the same time and disturb each other.'],
@@ -371,7 +371,7 @@ void loop() {
     heading: 'Driving motors, servos and LED strips',
     blocks: [
       {
-        p: 'A pin gives `20 mA`. A small motor wants `500 mA`, and a metre of LED strip often more than `1 A`. So the pin does not carry the load. It only controls a {transistor} that does.',
+        p: 'A pin gives `20 mA`. A small motor wants `500 mA`, and a metre of LED strip often more than `1 A`. So the pin only controls a {transistor}, and the transistor carries the current of the load.',
       },
       {
         code: `void setup() {
@@ -394,7 +394,7 @@ void loop() {
       },
       { h: 'The grounds must be joined' },
       {
-        p: 'Two supplies, one circuit: the minus of the battery and the `GND` of the board must be connected. Without that wire the current from the pin has no way back, and nothing works. This is the most common mistake of all.',
+        p: 'The minus of the battery and the `GND` of the board must be connected. Without that wire the current from the pin has no way back, and nothing works. This is a very common mistake.',
       },
       { key: 'Separate supply for the load. Join the grounds.' },
       { h: 'Which driver for which load' },
@@ -409,9 +409,9 @@ void loop() {
           ['Relay coil', 'Transistor and diode, or a finished module'],
         ],
       },
-      { h: 'How strong must the supply be?' },
+      { h: 'How much current the supply must give' },
       {
-        p: 'One LED of a `WS2812B` strip takes up to `60 mA` at full white. For 60 of them that is `3.6 A`. Do the sum before you buy. Put a capacitor of `1000 µF` at the start of the strip and a resistor of about `330 Ω` in the data wire.',
+        p: 'One LED of a `WS2812B` strip takes up to `60 mA` at full white. For 60 of them that is `3.6 A`. Work this out before you buy a supply. Put a capacitor of `1000 µF` at the start of the strip and a resistor of about `330 Ω` in the data wire.',
       },
       {
         careful:
@@ -439,7 +439,7 @@ void loop() {
     heading: 'Going online with an ESP32',
     blocks: [
       {
-        p: 'An ESP32 has WiFi inside. It can fetch the weather, show a small web page, or send you a message when your plant is thirsty. A web page cannot fake a real network well, so the programs in this lesson are to read, and to run on a real board.',
+        p: 'An ESP32 has WiFi inside. It can fetch the weather, show a small web page, or send you a message when your plant needs water. This page cannot simulate a network, so the programs in this lesson are to read here and to run on a real board.',
       },
       { h: 'Join the network' },
       {
@@ -485,8 +485,8 @@ void send(String text) {
       {
         list: [
           'Most ESP32 types only see `2.4 GHz` networks, not `5 GHz`.',
-          'While it sends, it takes short gulps of up to `500 mA`. A weak USB cable makes it restart.',
-          'Networks fail. After a restart of your router the board must connect again by itself. Check `WiFi.status()` in the loop.',
+          'While it sends, it takes short pulses of up to `500 mA`. A weak USB cable makes it restart.',
+          'Connections drop. After a restart of your router the board must connect again by itself. Check `WiFi.status()` in the loop.',
           'Do not send in every round of the loop. Once every few minutes is enough, and services block you if you send too often.',
         ],
       },
@@ -494,7 +494,7 @@ void send(String text) {
         careful:
           'Your WiFi password is in the program as plain text. Take it out before you share or publish your code. Do not open your router to the internet for a gadget you made yourself.',
       },
-      { key: 'Connect, send, check the answer, and be ready for failure.' },
+      { key: 'Connect, send, check the answer, and connect again if the network drops.' },
       {
         check:
           'Your board works at your desk with a USB cable, but restarts on a cheap battery pack each time it uses WiFi. Why?',
@@ -515,9 +515,9 @@ void send(String text) {
     heading: 'Running for months on a battery',
     blocks: [
       {
-        p: 'An ESP32 with WiFi takes about `100 mA`. A cell of `2000 mAh` is empty after `20 hours`. And yet there are sensors that run for a year. The trick is simple: they sleep almost all of the time.',
+        p: 'An ESP32 with WiFi takes about `100 mA`. A cell of `2000 mAh` is empty after `20 hours`. Sensors that run for a year on a battery sleep almost all of the time.',
       },
-      { h: 'Do the sum' },
+      { h: 'Work out the average current' },
       { p: 'Say it wakes up once per hour, works for 5 seconds at `100 mA`, and sleeps the rest at `0.02 mA`.' },
       {
         steps: [
@@ -527,7 +527,7 @@ void send(String text) {
         ],
       },
       {
-        p: 'In real life the battery also loses charge by itself, so expect less. But you see where the gain is: work **shorter** and **less often**.',
+        p: 'A real battery also loses charge by itself, so expect less. To make it last longer, work **for a shorter time** and **less often**.',
       },
       { key: 'Average current decides the battery life.' },
       { h: 'Deep sleep' },
@@ -548,7 +548,7 @@ void loop() {
       {
         p: 'After deep sleep the board starts from the beginning, so all the work is in `setup()`. Normal variables are lost. Put what you want to keep in a variable marked with `RTC_DATA_ATTR`.',
       },
-      { h: 'The thieves' },
+      { h: 'What else drains the battery' },
       {
         list: [
           '**The board itself.** Many boards have a power LED, a USB chip and a poor regulator. They can take `10 mA` even while the chip sleeps. Look for a board made for batteries.',
@@ -557,7 +557,7 @@ void loop() {
           '**Waiting for WiFi.** If it does not connect within 10 seconds, give up and sleep.',
         ],
       },
-      { h: 'Measure it' },
+      { h: 'Measure the current' },
       {
         p: 'Put a meter in the plus wire. Start in the `10 A` or `mA` setting, because waking up needs a lot of current. Only when it sleeps, look at the small value. The `µA` setting has a high resistance, and the board may not start through it.',
       },

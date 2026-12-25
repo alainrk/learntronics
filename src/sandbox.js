@@ -3,13 +3,14 @@ import { $, $$, E12LIST, clone, el, esc, store, toast, valueSlider, viewSwitch }
 import { Board, G, amps, geometry, pathOf, pinsAt, volts, watts } from './board.js'
 import { EXAMPLES, GROUPS } from './content.js'
 import { GATE, fmt } from './sim.js'
+import { tx } from './i18n.js'
 import { TRY, TRYSPEED } from './pages.js'
 
 const SPEEDS = [
-  [1, 'Real time'],
-  [0.1, '10 times slower'],
-  [0.01, '100 times slower'],
-  [0.001, '1000 times slower'],
+  [1, tx('Real time')],
+  [0.1, tx('10 times slower')],
+  [0.01, tx('100 times slower')],
+  [0.001, tx('1000 times slower')],
 ]
 const PREFIX = {
   battery: 'B',
@@ -36,46 +37,46 @@ const PREFIX = {
   pin: 'N',
 }
 const FIELDS = {
-  battery: [['value', 'Voltage', 'V', 0.5, 24]],
-  resistor: [['value', 'Resistance', 'Ω', 1, 1e7]],
-  ldr: [['value', 'Resistance (more in the dark)', 'Ω', 100, 1e6]],
-  pot: [['value', 'Full resistance', 'Ω', 100, 1e6]],
-  cap: [['value', 'Capacitance', 'F', 1e-12, 1e-5]],
-  ecap: [['value', 'Capacitance', 'F', 1e-7, 1e-2]],
-  inductor: [['value', 'Inductance', 'H', 1e-6, 10]],
-  zener: [['value', 'Zener voltage', 'V', 2.4, 24]],
-  pin: [['value', 'Average voltage (fast pulses in between)', 'V', 0, 5]],
+  battery: [['value', tx('Voltage'), 'V', 0.5, 24]],
+  resistor: [['value', tx('Resistance'), 'Ω', 1, 1e7]],
+  ldr: [['value', tx('Resistance (more in the dark)'), 'Ω', 100, 1e6]],
+  pot: [['value', tx('Full resistance'), 'Ω', 100, 1e6]],
+  cap: [['value', tx('Capacitance'), 'F', 1e-12, 1e-5]],
+  ecap: [['value', tx('Capacitance'), 'F', 1e-7, 1e-2]],
+  inductor: [['value', tx('Inductance'), 'H', 1e-6, 10]],
+  zener: [['value', tx('Zener voltage'), 'V', 2.4, 24]],
+  pin: [['value', tx('Average voltage (fast pulses in between)'), 'V', 0, 5]],
   source: [
-    ['amp', 'Height of the wave', 'V', 0.001, 20],
-    ['freq', 'Frequency', 'Hz', 0.1, 2e4],
+    ['amp', tx('Height of the wave'), 'V', 0.001, 20],
+    ['freq', tx('Frequency'), 'Hz', 0.1, 2e4],
   ],
 }
 
 function sandboxPage(main, arg) {
   document.body.classList.add('full')
-  main.innerHTML = `<h1 class="sr">Sandbox</h1><div class="sb">
+  main.innerHTML = `<h1 class="sr">${tx('Sandbox')}</h1><div class="sb">
   <div class="sb-bar"><span class="name" id="sbName"></span>
-    <button class="btn sb-tog" id="togDraw" type="button" aria-expanded="false">${icon('drawer')}Parts</button>
-    <div class="grp" role="toolbar" aria-label="Tools">
+    <button class="btn sb-tog" id="togDraw" type="button" aria-expanded="false">${icon('drawer')}${tx('Parts')}</button>
+    <div class="grp" role="toolbar" aria-label="${tx('Tools')}">
       ${[
-        ['select', 'Select and move (V)', 'select'],
-        ['wire', 'Draw a wire (W)', 'wire'],
-        ['rotate', 'Rotate a part (R)', 'rotate'],
-        ['delete', 'Delete (Del)', 'trash'],
+        ['select', tx('Select and move (V)'), 'select'],
+        ['wire', tx('Draw a wire (W)'), 'wire'],
+        ['rotate', tx('Rotate a part (R)'), 'rotate'],
+        ['delete', tx('Delete (Del)'), 'trash'],
       ]
         .map(
           (t) =>
             `<button class="btn icon" type="button" data-tool="${t[0]}" aria-pressed="false" aria-label="${t[1]}" title="${t[1]}">${icon(t[2])}</button>`,
         )
         .join('')}
-      <button class="btn icon" type="button" id="undo" aria-label="Undo (Ctrl Z)" title="Undo (Ctrl Z)">${icon('undo')}</button><button class="btn icon" type="button" id="redo" aria-label="Redo (Ctrl Y)" title="Redo (Ctrl Y)">${icon('redo')}</button></div>
-    <div class="grp"><button class="btn main" type="button" id="run" style="min-width:112px"></button><label class="sr" for="speed">Simulation speed</label><select class="field" id="speed">${SPEEDS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div>
-    <div class="grp" id="sbView"><button class="btn" type="button" id="volt" aria-pressed="false" aria-label="Show voltage" title="Show voltage"><b aria-hidden="true">Volts</b></button><button class="btn icon" type="button" id="scopeB" aria-pressed="true" aria-label="Oscilloscope" title="Oscilloscope">${icon('scope')}</button><button class="btn" type="button" id="files">${icon('folder')}Circuits</button></div>
+      <button class="btn icon" type="button" id="undo" aria-label="${tx('Undo (Ctrl Z)')}" title="${tx('Undo (Ctrl Z)')}">${icon('undo')}</button><button class="btn icon" type="button" id="redo" aria-label="${tx('Redo (Ctrl Y)')}" title="${tx('Redo (Ctrl Y)')}">${icon('redo')}</button></div>
+    <div class="grp"><button class="btn main" type="button" id="run" style="min-width:112px"></button><label class="sr" for="speed">${tx('Simulation speed')}</label><select class="field" id="speed">${SPEEDS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div>
+    <div class="grp" id="sbView"><button class="btn" type="button" id="volt" aria-pressed="false" aria-label="${tx('Show voltage')}" title="${tx('Show voltage')}"><b aria-hidden="true">${tx('Volts')}</b></button><button class="btn icon" type="button" id="scopeB" aria-pressed="true" aria-label="${tx('Oscilloscope')}" title="${tx('Oscilloscope')}">${icon('scope')}</button><button class="btn" type="button" id="files">${icon('folder')}${tx('Circuits')}</button></div>
   </div>
-  <div class="sb-stage"><div class="sb-draw" id="draw"><label class="sr" for="pq">Search parts</label><input class="field" id="pq" type="search" placeholder="Search parts" autocomplete="off"><div id="bins"></div></div>
-  <div class="sb-mid"><div class="sb-warn" id="warn" role="status" aria-live="polite"></div><div class="sb-can" id="can"><div class="zoom"><button class="btn icon" type="button" id="zo" aria-label="Zoom out">${icon('minus')}</button><button class="btn icon" type="button" id="zi" aria-label="Zoom in">${icon('plus')}</button><button class="btn icon" type="button" id="zf" aria-label="Fit the circuit in the window">${icon('fit')}</button></div></div>
-    <section class="scope" id="scope" aria-label="Oscilloscope"></section></div>
-  <aside class="sb-insp" id="insp" aria-label="Selected part"></aside></div></div><dialog id="dlg" aria-labelledby="dlgT"></dialog>`
+  <div class="sb-stage"><div class="sb-draw" id="draw"><label class="sr" for="pq">${tx('Search parts')}</label><input class="field" id="pq" type="search" placeholder="${tx('Search parts')}" autocomplete="off"><div id="bins"></div></div>
+  <div class="sb-mid"><div class="sb-warn" id="warn" role="status" aria-live="polite"></div><div class="sb-can" id="can"><div class="zoom"><button class="btn icon" type="button" id="zo" aria-label="${tx('Zoom out')}">${icon('minus')}</button><button class="btn icon" type="button" id="zi" aria-label="${tx('Zoom in')}">${icon('plus')}</button><button class="btn icon" type="button" id="zf" aria-label="${tx('Fit the circuit in the window')}">${icon('fit')}</button></div></div>
+    <section class="scope" id="scope" aria-label="${tx('Oscilloscope')}"></section></div>
+  <aside class="sb-insp" id="insp" aria-label="${tx('Selected part')}"></aside></div></div><dialog id="dlg" aria-labelledby="dlgT"></dialog>`
   const can = $('#can'),
     insp = $('#insp'),
     warn = $('#warn'),
@@ -101,7 +102,7 @@ function sandboxPage(main, arg) {
   function load(d, o = {}) {
     doc = clone(d)
     doc.wires.forEach(colour)
-    name = o.name || 'New circuit'
+    name = o.name || tx('New circuit')
     note = o.note || ''
     slot = o.slot || null
     speed = o.speed || 1
@@ -116,7 +117,7 @@ function sandboxPage(main, arg) {
       edit: true,
       view,
       box,
-      label: 'Your circuit',
+      label: tx('Your circuit'),
       speed,
       probes,
       showV: $('#volt').getAttribute('aria-pressed') === 'true',
@@ -138,14 +139,16 @@ function sandboxPage(main, arg) {
   const keep = (c = bench()) => {
     if (c.saved !== false || !c.doc?.parts?.length) return
     const all = store.get('circuits', {}),
-      base = 'Not saved: ' + (c.name || 'New circuit').replace(/^Not saved: (.*?)( \(\d+\))?$/, '$1')
+      mark = tx('Not saved:') + ' ',
+      name = c.name || tx('New circuit'),
+      base = name.startsWith(mark) ? name.replace(/ \(\d+\)$/, '') : mark + name
     let n = base
     for (let i = 2; Object.hasOwn(all, n); i++) n = `${base} (${i})`
     all[n] = { doc: c.doc, note: c.note, speed: c.speed, probes: c.probes }
-    if (store.set('circuits', all)) toast(`Your last circuit is kept as “${n}”.`)
+    if (store.set('circuits', all)) toast(tx('Your last circuit is kept as “%1”.', n))
   }
   const title = () => {
-    $('#sbName').innerHTML = `${esc(name)}<small>${saved ? 'Saved' : 'Not saved yet'}</small>`
+    $('#sbName').innerHTML = `${esc(name)}<small>${saved ? tx('Saved') : tx('Not saved yet')}</small>`
   }
   const colour = (w) => {
     if (w.col) return
@@ -199,7 +202,7 @@ function sandboxPage(main, arg) {
     if (!doc.parts.length)
       can.append(
         el(
-          `<div class="hint"><h3>Your bench is empty</h3><p>Drag a battery from the drawer to start, or open a circuit that is already built.</p><button class="btn main" type="button" data-ex="led">Start with an LED</button><button class="btn" type="button" data-open>See all examples</button></div>`,
+          `<div class="hint"><h3>${tx('Your bench is empty')}</h3><p>${tx('Drag a battery from the parts list to start, or open an example.')}</p><button class="btn main" type="button" data-ex="led">${tx('Start with an LED')}</button><button class="btn" type="button" data-open>${tx('See all examples')}</button></div>`,
         ),
       )
   }
@@ -214,13 +217,13 @@ function sandboxPage(main, arg) {
   function panel() {
     const o = find(b.sel)
     live = []
-    insp.classList.toggle('none', !o)
+    insp.classList.toggle(tx('none'), !o)
     if (!o) {
-      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${esc(name)}</h2><p>${esc(note || 'Drag parts from the drawer. Drag from a leg to draw a wire.')}</p><div><h3 style="margin-bottom:8px">How it works</h3><ul><li>Select a part to change its value.</li><li>Click a button or switch to use it.</li><li>Red dashed circles are legs that are not connected.</li></ul></div>`
+      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${esc(name)}</h2><p>${esc(note || tx('Drag parts from the drawer. Drag from a leg to draw a wire.'))}</p><div><h3 style="margin-bottom:8px">${tx('How it works')}</h3><ul><li>${tx('Select a part to change its value.')}</li><li>${tx('Click a button or switch to use it.')}</li><li>${tx('Red dashed circles are legs that are not connected.')}</li></ul></div>`
       return
     }
     if (isWire(o)) {
-      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">Wire</h2><dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>Voltage</dt><dd></dd></div></dl><fieldset class="sw"><legend>Colour</legend>${['red', 'black', 'yellow', 'blue', 'green', 'orange'].map((c) => `<label style="background:var(--jump-${c})"><input type="radio" name="wc" value="${c}" ${o.col === c ? 'checked' : ''} aria-label="${c}"></label>`).join('')}</fieldset><div class="acts"><button class="btn" type="button" data-a="break">${icon('cut')}${o.broken ? 'Mend the wire' : 'Break the wire'}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>`
+      insp.innerHTML = `<h2 style="font-size:var(--text-xl)">${tx('Wire')}</h2><dl class="reads"><div class="lead"><dt>${tx('Current')}</dt><dd></dd></div><div><dt>${tx('Voltage')}</dt><dd></dd></div></dl><fieldset class="sw"><legend>${tx('Colour')}</legend>${['red', 'black', 'yellow', 'blue', 'green', 'orange'].map((c) => `<label style="background:var(--jump-${c})"><input type="radio" name="wc" value="${c}" ${o.col === c ? 'checked' : ''} aria-label="${tx(c)}"></label>`).join('')}</fieldset><div class="acts"><button class="btn" type="button" data-a="break">${icon('cut')}${o.broken ? tx('Mend the wire') : tx('Break the wire')}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}${tx('Delete')}</button></div>`
       const d = $$('dd', insp)
       live = [
         () => {
@@ -229,7 +232,7 @@ function sandboxPage(main, arg) {
         },
         () => {
           const v = b.netV(o.p[0])
-          d[1].textContent = v == null ? 'none' : volts(v)
+          d[1].textContent = v == null ? tx('none') : volts(v)
         },
       ]
       $('.sw', insp).onchange = (e) => {
@@ -239,7 +242,7 @@ function sandboxPage(main, arg) {
       }
       return
     }
-    insp.innerHTML = `<div class="insp-h">${partSvg(o, 'bench', 84)}<div><h2>${PARTNAME[o.type]}</h2><span class="val">${o.id}</span></div></div><div id="flds" style="display:grid;gap:12px"></div>${o.type === 'ground' ? '<p>This point is 0 V. Every other voltage is measured from here.</p>' : `<dl class="reads"><div class="lead"><dt>Current</dt><dd></dd></div><div><dt>${['opamp', 'gate', 'timer', 'dff'].includes(o.type) ? 'Output voltage' : 'Voltage across it'}</dt><dd></dd></div><div><dt>Power</dt><dd></dd></div></dl>`}<div class="acts"><button class="btn" type="button" data-a="rot">${icon('rotate')}Rotate</button><button class="btn bad" type="button" data-a="del">${icon('trash')}Delete</button></div>${PINNAME[o.type] && o.type !== 'ground' ? `<div><b>Connect to the oscilloscope</b><div class="acts" style="margin-top:8px">${PIN[o.type].map((_, i) => `<button class="btn" type="button" data-probe="${i}">${icon('probe')}${PINNAME[o.type][i]}</button>`).join('')}</div></div>` : ''}<a href="#part-${o.type}">Read about this part</a>`
+    insp.innerHTML = `<div class="insp-h">${partSvg(o, 'bench', 84)}<div><h2>${PARTNAME[o.type]}</h2><span class="val">${o.id}</span></div></div><div id="flds" style="display:grid;gap:12px"></div>${o.type === 'ground' ? `<p>${tx('This point is 0 V. Every other voltage is measured from here.')}</p>` : `<dl class="reads"><div class="lead"><dt>${tx('Current')}</dt><dd></dd></div><div><dt>${['opamp', 'gate', 'timer', 'dff'].includes(o.type) ? tx('Output voltage') : tx('Voltage across it')}</dt><dd></dd></div><div><dt>${tx('Power')}</dt><dd></dd></div></dl>`}<div class="acts"><button class="btn" type="button" data-a="rot">${icon('rotate')}${tx('Rotate')}</button><button class="btn bad" type="button" data-a="del">${icon('trash')}${tx('Delete')}</button></div>${PINNAME[o.type] && o.type !== 'ground' ? `<div><b>${tx('Connect to the oscilloscope')}</b><div class="acts" style="margin-top:8px">${PIN[o.type].map((_, i) => `<button class="btn" type="button" data-probe="${i}">${icon('probe')}${PINNAME[o.type][i]}</button>`).join('')}</div></div>` : ''}<a href="#part-${o.type}">${tx('Read about this part')}</a>`
     const F = $('#flds', insp)
     for (const [k, l, u, mn, mx] of FIELDS[o.type] || []) {
       const lg = mx / mn > 100
@@ -277,7 +280,7 @@ function sandboxPage(main, arg) {
     }
     if (o.type === 'pot') {
       const s = el(
-          `<div><label for="potp"><b>Turn the knob</b></label><input type="range" id="potp" min="0" max="1" step=".01" value="${o.pos}"></div>`,
+          `<div><label for="potp"><b>${tx('Turn the knob')}</b></label><input type="range" id="potp" min="0" max="1" step=".01" value="${o.pos}"></div>`,
         ),
         r = $('input', s),
         p = () => r.style.setProperty('--p', r.value * 100 + '%')
@@ -299,12 +302,12 @@ function sandboxPage(main, arg) {
     }
     if (['led', 'source', 'gate'].includes(o.type)) {
       const [k, title, opts] = {
-        led: ['color', 'Colour', Object.keys(LEDC)],
-        source: ['shape', 'Shape of the wave', ['sine', 'square', 'triangle']],
-        gate: ['kind', 'Kind of gate', Object.keys(GATE)],
+        led: ['color', tx('Colour'), Object.keys(LEDC)],
+        source: ['shape', tx('Shape of the wave'), ['sine', 'square', 'triangle']],
+        gate: ['kind', tx('Kind of gate'), Object.keys(GATE)],
       }[o.type]
       const s = el(
-        `<label><b>${title}</b><select class="field" id="opt">${opts.map((x) => `<option ${o[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`,
+        `<label><b>${title}</b><select class="field" id="opt">${opts.map((x) => `<option value="${x}" ${o[k] === x ? 'selected' : ''}>${o.type === 'gate' ? x.toUpperCase() : tx(x)}</option>`).join('')}</select></label>`,
       )
       $('select', s).onchange = (e) => {
         push()
@@ -316,7 +319,7 @@ function sandboxPage(main, arg) {
     }
     if (o.type === 'switch' || o.type === 'button') {
       const s = el(
-        `<label class="onoff"><input type="checkbox" id="swc" ${o.on ? 'checked' : ''}><span>${o.type === 'button' ? 'Hold the button down' : 'Switch on'}</span></label>`,
+        `<label class="onoff"><input type="checkbox" id="swc" ${o.on ? 'checked' : ''}><span>${o.type === 'button' ? tx('Hold the button down') : tx('Switch on')}</span></label>`,
       )
       $('input', s).onchange = (e) => {
         o.on = e.target.checked
@@ -350,7 +353,7 @@ function sandboxPage(main, arg) {
       scope(true)
       b.draw()
       scopeHead()
-      toast('Probe ' + free.ch + ' is connected.')
+      toast(tx('Probe %1 is connected.', free.ch))
     }
     if (a === 'del') remove(o.id)
     if (a === 'rot') turn(o.id)
@@ -370,7 +373,7 @@ function sandboxPage(main, arg) {
     b.sel = null
     changed()
     panel()
-    toast('Deleted. Press Undo to get it back.')
+    toast(tx('Deleted. Press Undo to get it back.'))
   }
   function turn(id) {
     const p = doc.parts.find((p) => p.id === id)
@@ -692,10 +695,10 @@ function sandboxPage(main, arg) {
         setTool(t)
         toast(
           {
-            select: 'Select: drag parts to move them.',
-            wire: 'Wire: click where it starts, then where it ends. Arrow keys and Enter work too.',
-            rotate: 'Rotate: click a part.',
-            delete: 'Delete: click a part or a wire.',
+            select: tx('Select: drag parts to move them.'),
+            wire: tx('Wire: click where it starts, then where it ends. Arrow keys and Enter work too.'),
+            rotate: tx('Rotate: click a part.'),
+            delete: tx('Delete: click a part or a wire.'),
           }[t],
         )
       }),
@@ -716,7 +719,7 @@ function sandboxPage(main, arg) {
           `<h3>${g}</h3><div class="bin">${l.map((t) => `<button type="button" data-add="${t}">${partSvg({ type: t }, 'bench', 90)}${PARTNAME[t]}</button>`).join('')}</div>`,
       )
       .join('')
-    $('#bins').innerHTML = h || `<p class="empty">No part called “${esc(q)}”. Try a shorter word, such as “cap”.</p>`
+    $('#bins').innerHTML = h || `<p class="empty">${tx('No part called “%1”. Try a shorter word.', esc(q))}</p>`
   }
   bins()
   $('#pq').oninput = bins
@@ -785,7 +788,7 @@ function sandboxPage(main, arg) {
 
   /* Run, speed, view */
   const runB = () => {
-    $('#run').innerHTML = b.running ? icon('pause') + 'Pause' : icon('play') + 'Run'
+    $('#run').innerHTML = b.running ? icon('pause') + tx('Pause') : icon('play') + tx('Run')
   }
   $('#run').onclick = () => {
     b.running = !b.running
@@ -831,7 +834,7 @@ function sandboxPage(main, arg) {
   let sc = {}
   function scopeHead() {
     $('#scope').innerHTML =
-      `<div class="scope-h"><h2>Oscilloscope</h2>${probes.map((p) => `<span class="ch ${p.ch.toLowerCase()}"><b>${p.ch}</b>${p.at ? `<span>highest <span class="val" data-m="${p.ch}"></span></span><button class="btn quiet icon" style="margin:0" type="button" data-un="${p.ch}" aria-label="Take probe ${p.ch} off">${icon('x')}</button>` : '<span>not connected</span>'}</span>`).join('')}<span class="val" id="scale"></span><button class="btn quiet icon" type="button" id="scX" aria-label="Close the oscilloscope">${icon('down')}</button></div>${probes.some((p) => p.at) ? '<svg class="tr" role="img" aria-label="Voltage over time for each probe"></svg>' : '<p style="padding:8px 14px 20px;margin:0">Pick a part, then use “Connect to the oscilloscope” to see how its voltage moves.</p>'}`
+      `<div class="scope-h"><h2>${tx('Oscilloscope')}</h2>${probes.map((p) => `<span class="ch ${p.ch.toLowerCase()}"><b>${p.ch}</b>${p.at ? `<span>${tx('highest')} <span class="val" data-m="${p.ch}"></span></span><button class="btn quiet icon" style="margin:0" type="button" data-un="${p.ch}" aria-label="${tx('Take probe %1 off', p.ch)}">${icon('x')}</button>` : `<span>${tx('not connected')}</span>`}</span>`).join('')}<span class="val" id="scale"></span><button class="btn quiet icon" type="button" id="scX" aria-label="${tx('Close the oscilloscope')}">${icon('down')}</button></div>${probes.some((p) => p.at) ? `<svg class="tr" role="img" aria-label="${tx('Voltage over time for each probe')}"></svg>` : `<p style="padding:8px 14px 20px;margin:0">${tx('Pick a part, then use “Connect to the oscilloscope” to see how its voltage moves.')}</p>`}`
     sc = {
       svg: $('#scope .tr'),
       scale: $('#scale'),
@@ -853,7 +856,7 @@ function sandboxPage(main, arg) {
     if (++tick % 3 === 0) live.forEach((f) => f())
     const fast =
       b.coarse && b.running
-        ? `<div class="msg warn">${icon('warn')}<div>This signal is too fast for this speed. Pick a slower speed next to Pause to see it properly.</div></div>`
+        ? `<div class="msg warn">${icon('warn')}<div>${tx('This signal is too fast for this speed. Pick a slower speed next to Pause to see it properly.')}</div></div>`
         : ''
     const parts = (b.warns || [])
       .slice(0, 2)
@@ -892,7 +895,7 @@ function sandboxPage(main, arg) {
       if (sc.m[p.ch] && pts.length) sc.m[p.ch].textContent = volts(Math.max(...pts.map((r) => r[i + 1])))
     })
     sc.svg.innerHTML = g + `<path class="zero" d="M0 ${zero}H${w}"/><text x="6" y="${zero - 5}">0 V</text>`
-    const st = `${fmt(T() / 10, 's')} and ${fmt(div, 'V')} per square`
+    const st = tx('%1 and %2 per square', fmt(T() / 10, 's'), fmt(div, 'V'))
     if (sc.scale.textContent !== st) sc.scale.textContent = st
   }
 
@@ -900,18 +903,18 @@ function sandboxPage(main, arg) {
   const dlg = $('#dlg')
   function openDlg() {
     const mine = store.get('circuits', {})
-    dlg.innerHTML = `<div class="dlg-h"><h2 id="dlgT">Circuits</h2><button class="btn quiet icon" type="button" data-close aria-label="Close">${icon('x')}</button></div><div class="dlg-b"><form class="save-row"><label for="cn">Save this circuit as<input class="field" id="cn" value="${esc(name)}" maxlength="50" autocomplete="off"></label><button class="btn main">${icon('save')}Save</button></form><div id="sv" role="status"></div>
-    <div><h3 style="margin-bottom:10px">Your circuits</h3>${
+    dlg.innerHTML = `<div class="dlg-h"><h2 id="dlgT">${tx('Circuits')}</h2><button class="btn quiet icon" type="button" data-close aria-label="${tx('Close')}">${icon('x')}</button></div><div class="dlg-b"><form class="save-row"><label for="cn">${tx('Save this circuit as')}<input class="field" id="cn" value="${esc(name)}" maxlength="50" autocomplete="off"></label><button class="btn main">${icon('save')}${tx('Save')}</button></form><div id="sv" role="status"></div>
+    <div><h3 style="margin-bottom:10px">${tx('Your circuits')}</h3>${
       Object.keys(mine).length
         ? `<ul class="mine">${Object.keys(mine)
             .map(
               (k) =>
-                `<li><button class="btn" type="button" data-mine="${esc(k)}">${esc(k)}</button><button class="btn icon bad" type="button" data-rm="${esc(k)}" aria-label="Delete ${esc(k)}">${icon('trash')}</button></li>`,
+                `<li><button class="btn" type="button" data-mine="${esc(k)}">${esc(k)}</button><button class="btn icon bad" type="button" data-rm="${esc(k)}" aria-label="${tx('Delete')} ${esc(k)}">${icon('trash')}</button></li>`,
             )
             .join('')}</ul>`
-        : '<div class="empty-box">Nothing saved yet. Circuits you save stay in this browser, on this computer.</div>'
+        : `<div class="empty-box">${tx('Nothing saved yet. Circuits you save stay in this browser, on this computer.')}</div>`
     }</div>
-    <div><h3 style="margin-bottom:10px">Examples</h3><div class="exs"><button type="button" data-new><b>Empty bench</b>Start from nothing.</button>${Object.entries(
+    <div><h3 style="margin-bottom:10px">${tx('Examples')}</h3><div class="exs"><button type="button" data-new><b>${tx('Empty bench')}</b>${tx('Start from nothing.')}</button>${Object.entries(
       EXAMPLES,
     )
       .map(([k, x]) => `<button type="button" data-ex="${k}"><b>${x.name}</b>${x.note}</button>`)
@@ -920,12 +923,12 @@ function sandboxPage(main, arg) {
     let asked = null
     $('form', dlg).onsubmit = (e) => {
       e.preventDefault()
-      const n = $('#cn').value.trim() || 'My circuit',
+      const n = $('#cn').value.trim() || tx('My circuit'),
         all = store.get('circuits', {})
       if (Object.hasOwn(all, n) && n !== slot && n !== asked) {
         asked = n
         $('#sv').innerHTML =
-          `<div class="msg warn">${icon('warn')}<div><b>A circuit called “${esc(n)}” already exists.</b> Save again to replace it, or type another name.</div></div>`
+          `<div class="msg warn">${icon('warn')}<div><b>${tx('A circuit called “%1” already exists.', esc(n))}</b> ${tx('Save again to replace it, or type another name.')}</div></div>`
         return
       }
       all[n] = { doc, note, speed, probes: probes.map((p) => p.at) }
@@ -935,10 +938,10 @@ function sandboxPage(main, arg) {
         title()
         persist()
         dlg.close()
-        toast(`Saved “${n}” in this browser.`)
+        toast(tx('Saved “%1” in this browser.', n))
       } else
         $('#sv').innerHTML =
-          `<div class="msg err">${icon('x')}<div><b>We could not save.</b> This browser is blocking storage. Turn off private mode, or keep this page open.</div></div>`
+          `<div class="msg err">${icon('x')}<div><b>${tx('We could not save.')}</b> ${tx('This browser is blocking storage. Turn off private mode, or keep this page open.')}</div></div>`
     }
   }
   $('#files').onclick = openDlg
@@ -990,8 +993,8 @@ function sandboxPage(main, arg) {
   else if (arg && PIN[arg]) {
     const s = TRY[arg]
     load(s ? s : EXAMPLES.led.doc, {
-      name: 'Try it: ' + PARTNAME[arg],
-      note: 'Change the value and see what happens.',
+      name: tx('Try it: %1', PARTNAME[arg]),
+      note: tx('Change the value and see what happens.'),
       speed: TRYSPEED?.[arg],
     })
   } else if (cur?.doc) {

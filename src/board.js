@@ -1,3 +1,4 @@
+import { tx } from './i18n.js'
 import { LEAD, LEADSYM, PARTNAME, PIN, bench, boxOf, symWrap, symbol } from './parts.js'
 import { PWM, Sim, fmt, health, isPwm, solve } from './sim.js'
 
@@ -176,7 +177,7 @@ const valueText = (p) =>
       cap: () => fmt(p.value, 'F'),
       ecap: () => fmt(p.value, 'F'),
       inductor: () => fmt(p.value, 'H'),
-      led: () => p.color + ' LED',
+      led: () => tx('%1 LED', tx(p.color)),
       source: () => fmt(p.freq, 'Hz'),
       zener: () => fmt(p.value, 'V'),
       gate: () => (p.kind || 'and').toUpperCase(),
@@ -299,7 +300,10 @@ class Board {
     this.svg.setAttribute('viewBox', this.box.join(' '))
     this.svg.classList.toggle('bench', b)
     this.svg.setAttribute('role', 'group')
-    this.svg.setAttribute('aria-label', (this.opt.label || 'Circuit') + (b ? ', bench view' : ', schematic view'))
+    this.svg.setAttribute(
+      'aria-label',
+      (this.opt.label || tx('Circuit')) + ', ' + (b ? tx('bench view') : tx('schematic view')),
+    )
     const wirePart = (w, i) => {
       const sel = this.sel === w.id,
         c = b ? w.col || 'black' : '',
@@ -329,7 +333,7 @@ class Board {
         body = `<path class="w-edge" d="${D}"/><path class="w-core j-${c}" d="${D}"/>${fray(p1, 1)}${fray(p2, -1)}<g class="badge bad" transform="translate(${m[0]} ${m[1]})"><circle r="8"/><path d="M-3 -3l6 6M3 -3l-6 6"/></g>`
       } else
         body = `<path class="w-edge" d="${d}"/><path class="w-core j-${c}" data-w="${i}" d="${d}"/>${b && !w.curve ? '' : ''}${b ? `<path class="w-shine" d="${d}"/>` : ''}`
-      return `<g class="wire ${sel ? 'sel' : ''}" data-wire="${w.id}" ${E ? `tabindex="0" role="button" aria-label="Wire${w.broken ? ', broken' : ''}${sel ? ', selected' : ''}"` : ''}><path class="w-hit" d="${d}"/><path class="w-halo" d="${d}"/>${body}</g>`
+      return `<g class="wire ${sel ? 'sel' : ''}" data-wire="${w.id}" ${E ? `tabindex="0" role="button" aria-label="${tx('Wire')}${w.broken ? ', ' + tx('broken') : ''}${sel ? ', ' + tx('selected') : ''}"` : ''}><path class="w-hit" d="${d}"/><path class="w-halo" d="${d}"/>${body}</g>`
     }
     const parts = d.parts.map((p) => {
       const [x, y, r = 0] = this.pos(p),
@@ -341,7 +345,7 @@ class Board {
       const name = PARTNAME[p.type] + (valueText(p) ? ' ' + valueText(p) : '')
       return {
         under: `<g transform="translate(${x} ${y}) rotate(${r})">${w(a.u)}${L > 8 ? `<path class="flow" data-p="${p.id}" d="M-40 0H${-40 + L - 4}"/><path class="flow" data-p="${p.id}" d="M${44 - L} 0H40"/>` : ''}</g>`,
-        over: `<g class="part ${this.sel === p.id ? 'sel' : ''} ${tog || E ? 'act' : ''}" data-id="${p.id}" transform="translate(${x} ${y})" ${tog ? `tabindex="0" role="switch" aria-checked="${!!p.on}" aria-label="${name}"` : E ? `tabindex="0" role="button" aria-label="${name}${this.sel === p.id ? ', selected' : ''}"` : ''}><g transform="rotate(${r})"><rect class="p-box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8"/>${w(a.o)}</g><g class="badge hot-badge" transform="translate(${r === 90 || r === 270 ? 26 : 24} ${r === 90 || r === 270 ? -26 : -30})"><path d="M0 -11L12 10H-12Z"/><path d="M0 -4V3M0 6.5v.1"/></g></g>`,
+        over: `<g class="part ${this.sel === p.id ? 'sel' : ''} ${tog || E ? 'act' : ''}" data-id="${p.id}" transform="translate(${x} ${y})" ${tog ? `tabindex="0" role="switch" aria-checked="${!!p.on}" aria-label="${name}"` : E ? `tabindex="0" role="button" aria-label="${name}${this.sel === p.id ? ', ' + tx('selected') : ''}"` : ''}><g transform="rotate(${r})"><rect class="p-box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8"/>${w(a.o)}</g><g class="badge hot-badge" transform="translate(${r === 90 || r === 270 ? 26 : 24} ${r === 90 || r === 270 ? -26 : -30})"><path d="M0 -11L12 10H-12Z"/><path d="M0 -4V3M0 6.5v.1"/></g></g>`,
       }
     })
     const lab = this.labels

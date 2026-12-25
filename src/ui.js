@@ -2,6 +2,7 @@ import { fmt, parseVal } from './sim.js'
 import { Board } from './board.js'
 import { icon } from './parts.js'
 import { GLOSSARY } from './content.js'
+import { tx } from './i18n.js'
 
 /* Shared pieces: saving, toast, view switch, value slider, live circuit block, glossary pop-up */
 const $ = (s, r = document) => r.querySelector(s),
@@ -44,10 +45,10 @@ for (let d = 0; d < 6; d++) for (const e of E12) E12LIST.push(e * 10 ** d)
 E12LIST.push(1e7)
 const clone = (o) => JSON.parse(JSON.stringify(o))
 
-function viewSwitch(now, on, label = 'Drawing style') {
+function viewSwitch(now, on, label = tx('Drawing style')) {
   const n = 'v' + ++uid,
     e = el(
-      `<div class="seg" role="radiogroup" aria-label="${label}"><label><input type="radio" name="${n}" value="bench" ${now === 'bench' ? 'checked' : ''}>Bench</label><label><input type="radio" name="${n}" value="schematic" ${now === 'schematic' ? 'checked' : ''}>Schematic</label></div>`,
+      `<div class="seg" role="radiogroup" aria-label="${label}"><label><input type="radio" name="${n}" value="bench" ${now === 'bench' ? 'checked' : ''}>${tx('Bench')}</label><label><input type="radio" name="${n}" value="schematic" ${now === 'schematic' ? 'checked' : ''}>${tx('Schematic')}</label></div>`,
     )
   e.addEventListener('change', (x) => on(x.target.value))
   return e
@@ -58,7 +59,7 @@ function valueSlider(c) {
     L = c.list ? c.list.filter((v) => v >= c.min && v <= c.max) : null
   const near = (v) => L.reduce((b, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(L[b] / v)) ? i : b), 0)
   const e = el(
-    `<div class="slide"><label for="${id}">${c.label}</label><input type="range" id="${id}" min="${L ? 0 : c.min}" max="${L ? L.length - 1 : c.max}" step="${L ? 1 : c.step || 0.1}"><input class="field num" id="${id}f" aria-label="${c.label}, type a value" autocomplete="off" spellcheck="false" inputmode="text"><span class="field-err" style="grid-column:1/-1" role="alert"></span></div>`,
+    `<div class="slide"><label for="${id}">${c.label}</label><input type="range" id="${id}" min="${L ? 0 : c.min}" max="${L ? L.length - 1 : c.max}" step="${L ? 1 : c.step || 0.1}"><input class="field num" id="${id}f" aria-label="${c.label}, ${tx('type a value')}" autocomplete="off" spellcheck="false" inputmode="text"><span class="field-err" style="grid-column:1/-1" role="alert"></span></div>`,
   )
   const [r, f] = $$('input', e),
     err = $('.field-err', e)
@@ -85,7 +86,12 @@ function valueSlider(c) {
     const x = parseVal(f.value)
     if (isNaN(x) || x < c.min || x > c.max) {
       f.setAttribute('aria-invalid', 'true')
-      err.textContent = `Type a value from ${fmt(c.min, c.unit)} to ${fmt(c.max, c.unit)}, like ${fmt(c.value, c.unit)}.`
+      err.textContent = tx(
+        'Type a value from %1 to %2, like %3.',
+        fmt(c.min, c.unit),
+        fmt(c.max, c.unit),
+        fmt(c.value, c.unit),
+      )
       return
     }
     set(x)
@@ -110,10 +116,10 @@ function liveCircuit(cfg) {
     onoff
   if (cfg.power) {
     onoff = el(
-      `<label class="onoff"><input type="checkbox" id="on${++uid}" ${part(cfg.power).on ? 'checked' : ''}><span>Switch is <b></b></span></label>`,
+      `<label class="onoff"><input type="checkbox" id="on${++uid}" ${part(cfg.power).on ? 'checked' : ''}><span>${tx('Switch:')} <b></b></span></label>`,
     )
     const i = $('input', onoff),
-      t = () => ($('b', onoff).textContent = i.checked ? 'on' : 'off')
+      t = () => ($('b', onoff).textContent = i.checked ? tx('on') : tx('off'))
     t()
     i.onchange = () => {
       part(cfg.power).on = i.checked
@@ -179,7 +185,7 @@ function liveCircuit(cfg) {
       }),
     )
     const vb = el(
-      `<button class="btn" type="button" aria-pressed="${!!cfg.showV}" style="font-weight:400">Show voltage</button>`,
+      `<button class="btn" type="button" aria-pressed="${!!cfg.showV}" style="font-weight:400">${tx('Show voltage')}</button>`,
     )
     vb.onclick = () => {
       b.showV = !b.showV
@@ -220,10 +226,10 @@ document.addEventListener('click', (e) => {
   }
   if (!b) return
   const w = b.dataset.word,
-    d = GLOSSARY.find((g) => g[0].toLowerCase() === w.toLowerCase())
+    d = GLOSSARY.find((g) => g[2].toLowerCase() === w.toLowerCase())
   if (!d) return
   pop = el(
-    `<div class="pop" role="dialog" aria-label="What ${esc(d[0])} means"><h4>${d[0]}</h4><button class="btn quiet icon" type="button" aria-label="Close">${icon('x')}</button><p>${d[1]}</p><a href="#glossary">All words</a></div>`,
+    `<div class="pop" role="dialog" aria-label="${esc(d[0])}"><h4>${d[0]}</h4><button class="btn quiet icon" type="button" aria-label="${tx('Close')}">${icon('x')}</button><p>${d[1]}</p><a href="#glossary">${tx('All words')}</a></div>`,
   )
   pop.by = b
   b.setAttribute('aria-expanded', 'true')

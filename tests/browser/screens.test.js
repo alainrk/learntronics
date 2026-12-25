@@ -87,20 +87,28 @@ const SCREENS = [
 ]
 /* Three pages share the screens, so the whole check takes a third of the time */
 const SHARES = [0, 1, 2]
-for (const colorScheme of ['light', 'dark'])
+const LOOKS = [
+  ['light', 'en-GB'],
+  ['dark', 'en-GB'],
+  ['light', 'it-IT'],
+]
+for (const [colorScheme, locale] of LOOKS)
   for (const width of [1440, 390])
     for (const share of SHARES)
-      it.concurrent(`every screen passes the checks, ${colorScheme}, ${width} px, part ${share + 1}`, async () => {
-        const p = await open('home', { viewport: { width, height: 900 }, colorScheme })
-        const bad = []
-        for (const screen of SCREENS.filter((_, i) => i % SHARES.length === share)) {
-          await p.evaluate((h) => (location.hash = h), screen)
-          await p.waitForTimeout(200)
-          if (/^(part|project)-/.test(screen) && !(await p.locator('.unchecked').isVisible()))
-            bad.push(`${screen}: no safety note`)
-          for (const x of await p.evaluate(audit)) bad.push(`${screen}: ${x}`)
-        }
-        expect(bad).toEqual([])
-        expect(p.errors).toEqual([])
-        await p.context().close()
-      })
+      it.concurrent(
+        `every screen passes the checks, ${locale}, ${colorScheme}, ${width} px, part ${share + 1}`,
+        async () => {
+          const p = await open('home', { viewport: { width, height: 900 }, colorScheme, locale })
+          const bad = []
+          for (const screen of SCREENS.filter((_, i) => i % SHARES.length === share)) {
+            await p.evaluate((h) => (location.hash = h), screen)
+            await p.waitForTimeout(200)
+            if (/^(part|project)-/.test(screen) && !(await p.locator('.unchecked').isVisible()))
+              bad.push(`${screen}: no safety note`)
+            for (const x of await p.evaluate(audit)) bad.push(`${screen}: ${x}`)
+          }
+          expect(bad).toEqual([])
+          expect(p.errors).toEqual([])
+          await p.context().close()
+        },
+      )

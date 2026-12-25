@@ -8,7 +8,7 @@ export default {
     heading: 'What not to open',
     blocks: [
       {
-        p: 'Repairing is a great way to learn, and it keeps things out of the bin. But some devices can kill you, even when they are unplugged. A good repair person knows first of all what to leave alone.',
+        p: 'Repairing teaches you electronics and keeps things out of the bin. But some devices can kill you, even when they are unplugged. So first learn which ones to leave alone.',
       },
       {
         careful:
@@ -20,7 +20,7 @@ export default {
           ['Device', 'Why'],
           [
             'Microwave oven',
-            'A capacitor holds thousands of volts, also when unplugged. This one kills people who know what they are doing',
+            'A capacitor holds thousands of volts, also when unplugged. It has killed experienced repair people too',
           ],
           ['Old TV or monitor with a glass tube', 'The tube can stay charged to more than `20,000 V`'],
           ['Any mains adapter, PC power supply, LED lamp for the mains', 'A capacitor at about `325 V` or more'],
@@ -34,7 +34,7 @@ export default {
       {
         p: 'Adapters are cheap. If one fails, replace it with the same voltage, the same or a higher current, and the same plug with the same {polarity}.',
       },
-      { h: 'Good first patients' },
+      { h: 'Good devices to start with' },
       {
         list: [
           'Toys, remote controls, torches, kitchen scales',
@@ -48,7 +48,7 @@ export default {
       {
         steps: [
           'Take out the battery or unplug the adapter.',
-          'Is there a lithium cell inside? Do not poke near it with metal, and do not lever it out. If it is swollen, stop.',
+          'If there is a lithium cell inside, do not poke near it with metal, and do not lever it out. If it is swollen, stop.',
           'Take photos at each step.',
           'Put the screws on a sheet of paper where you wrote down where they came from.',
         ],
@@ -75,13 +75,13 @@ export default {
     heading: 'Soldering and removing parts',
     blocks: [
       {
-        p: '{Solder} is a soft metal that melts at about 200 degrees and holds a part to a board. Soldering takes ten minutes to understand and one evening of practice.',
+        p: '{Solder} is a soft metal that melts at about 200 degrees and holds a part to a board. Plan one evening of practice.',
       },
       { h: 'What you need' },
       {
         list: [
           'A soldering iron with a temperature setting, and a stand',
-          'Solder with flux inside, `0.6` to `0.8 mm` thick. Lead-free is healthier, solder with lead melts more easily',
+          'Solder with flux inside, `0.6` to `0.8 mm` thick. Lead-free is healthier. Solder with lead melts more easily',
           'Brass wool to clean the tip',
           'Desoldering braid, a flat copper ribbon that soaks up solder',
           'A cheap practice kit',
@@ -89,7 +89,7 @@ export default {
       },
       {
         careful:
-          'The tip has more than 300 degrees. Always put the iron back in its stand, and never try to catch it when it falls. Wear glasses, because solder can spit. Open a window and do not breathe the smoke. Wash your hands afterwards, above all with lead.',
+          'The tip is hotter than 300 degrees. Always put the iron back in its stand, and never try to catch it when it falls. Wear glasses, because solder can spit. Open a window and do not breathe the smoke. Wash your hands afterwards, above all with lead.',
       },
       { h: 'One joint in four seconds' },
       {
@@ -102,7 +102,7 @@ export default {
         ],
       },
       { key: 'Heat the joint, not the solder.' },
-      { h: 'Good or bad?' },
+      { h: 'Good and bad joints' },
       {
         table: [
           ['It looks', 'It is'],
@@ -112,14 +112,14 @@ export default {
           ['A bridge to the next leg', 'a {short circuit}: remove it with braid'],
         ],
       },
-      { p: 'Is a joint bad? Add a little fresh solder and heat it again. The fresh flux does most of the work.' },
+      { p: 'To fix a bad joint, add a little fresh solder and heat it again. The fresh flux does most of the work.' },
       { h: 'Taking a part out' },
       {
         steps: [
-          'Add fresh solder to the old joint. It sounds wrong, but it helps the old one to melt.',
+          'Add fresh solder to the old joint. It helps the old solder to melt.',
           'Lay the braid on the joint and press the iron on top. The braid soaks up the solder and turns silver.',
           'Move the leg gently. If it does not come, heat again. Never pull with force, or the copper ring comes off.',
-          'A chip with many legs is dead anyway? Cut off the legs and remove them one by one.',
+          'If a chip with many legs is broken anyway, cut off the legs and remove them one by one.',
         ],
       },
       { p: 'No power while you solder: take out the battery first.' },
@@ -142,9 +142,9 @@ export default {
     heading: 'Naming the parts on a board',
     blocks: [
       {
-        p: 'You open a device and see a green board with a hundred small things. Do not try to know them all. Find the few that matter: where the power comes in, the fuse, the big parts, the chips with many legs.',
+        p: 'A device often has a green board with a hundred small parts. You do not need to know them all. Find the ones that matter: where the power comes in, the fuse, the big parts, the chips with many legs.',
       },
-      { h: 'The board tells you' },
+      { h: 'Letters printed on the board' },
       { p: 'Next to each part a letter and a number are printed, the same ones as in the {schematic}.' },
       {
         table: [
@@ -163,7 +163,7 @@ export default {
       },
       { h: 'Numbers on tiny parts' },
       {
-        p: 'Resistors for the surface of the board have three or four digits. The last one says how many zeros to add: `472` is `4700 Ω`, and `4701` is also `4700 Ω`. `4R7` is `4.7 Ω`. `0` is a bridge, just a piece of wire.',
+        p: 'Resistors for the surface of the board have three or four digits. The last one says how many zeros to add: `472` is `4700 Ω`, and `4701` is also `4700 Ω`. `4R7` is `4.7 Ω`. `0` is a bridge: it works like a piece of wire.',
       },
       { p: 'Small brown or grey blocks **without** print are ceramic capacitors. You cannot read their value.' },
       {
@@ -178,7 +178,7 @@ export default {
           'Look for the supply legs and the page with the typical circuit. The device is often built exactly like that.',
         ],
       },
-      { key: 'Printed letter for the kind, printed number for the data sheet.' },
+      { key: 'The printed letter tells you the kind of part. The printed number leads to the data sheet.' },
       { p: 'The parts pages in this app show you the usual look and symbol of each part.' },
       {
         check: 'A tiny black part shows 103 and has R12 printed next to it. What is it?',
@@ -195,7 +195,7 @@ export default {
     heading: 'A method to find the fault',
     blocks: [
       {
-        p: 'Changing parts at random is expensive and slow. Good repair is detective work: ask one question at a time, and make each answer rule out half of the device.',
+        p: 'Changing parts at random is expensive and slow. Ask one question at a time, and choose it so that each answer rules out half of the device.',
       },
       { h: 'Look before you measure' },
       {
@@ -205,14 +205,14 @@ export default {
           '**Power first.** Measure the battery while the device is on. Then follow the voltage: after the switch, after the fuse, after the regulator, at the chip.',
         ],
       },
-      { p: 'Three of four faults are found here.' },
-      { h: 'Then cut it in half' },
+      { p: 'These three steps find about three out of four faults.' },
+      { h: 'Then divide it in half' },
       {
-        p: 'Think of the device as a chain: in, amplifier, volume, output. Measure in the **middle**. Is the signal good there? Then the fault is behind. Is it bad? Then it is before. Take the middle of what is left, and so on. With 16 blocks you need only 4 measurements.',
+        p: 'Think of the device as a chain: in, amplifier, volume, output. Measure in the **middle**. If the signal is good there, the fault comes after that point. If it is bad, the fault comes before it. Take the middle of what is left, and so on. With 16 blocks you need only 4 measurements.',
       },
       { key: 'Measure in the middle. Each answer removes half.' },
       { h: 'Practise here' },
-      { p: 'This torch is on, but it is almost dark. Read the voltages like a detective.' },
+      { p: 'This torch is on, but it is almost dark. Read the voltages and look for the one that is wrong.' },
       {
         live: 'fault',
         reads: [
@@ -253,11 +253,11 @@ export default {
     heading: 'Testing parts with a multimeter',
     blocks: [
       {
-        p: 'You suspect a part. A simple {multimeter} can tell you for most of them. Take the power away first. And remember that other parts on the board are connected too, so a strange value in the circuit is only a hint. Lift one leg to be sure.',
+        p: 'For most parts, a simple {multimeter} can tell you if it is good. Take the power away first. Other parts on the board are connected too, so a strange value in the circuit is only a hint. Lift one leg to be sure.',
       },
       {
         table: [
-          ['Part', 'Setting', 'Good', 'Bad'],
+          ['Part', 'Meter on', 'Good', 'Bad'],
           ['Fuse, wire, switch', 'beep', 'beeps', 'silent'],
           ['Resistor', '`Ω`', 'close to its value', 'much higher, or nothing'],
           ['Diode', 'diode', '`0.5` to `0.7 V` one way, nothing the other way', 'beeps, or nothing both ways'],
@@ -284,7 +284,7 @@ export default {
       {
         p: 'A {MOSFET} that is broken usually beeps between drain and source in both directions. A good one shows a diode one way. Short its three legs with your finger first, because the gate can still hold a charge.',
       },
-      { h: 'Capacitors: the most common culprits' },
+      { h: 'Capacitors: the most common fault' },
       {
         p: 'An {electrolytic capacitor} can show the right value and still be bad, because its inner resistance has grown. A cheap component tester measures that as well. If the top bulges, you need no meter: change it.',
       },
@@ -312,14 +312,14 @@ export default {
   },
   'common-faults': {
     minutes: 8,
-    heading: 'The usual suspects',
+    heading: 'Common faults',
     blocks: [
       {
-        p: 'Most devices die from the same few causes, and most of them cost almost nothing to fix. Check these first, from top to bottom.',
+        p: 'Most devices fail for the same few reasons, and most of these cost almost nothing to fix. Check these first, from top to bottom.',
       },
       {
         table: [
-          ['Suspect', 'Signs', 'What to do'],
+          ['Part', 'Signs', 'What to do'],
           [
             'Battery contacts',
             'White or green crust, a weak spring',
@@ -356,17 +356,17 @@ export default {
       },
       { h: 'Is it worth it?' },
       {
-        p: 'Look for the name of the device plus the fault. Somebody has often had the same one, and shows the cure in a video. If a special chip is dead, it is usually over. Keep the device for its parts: motors, screws, speakers and connectors are useful for years.',
+        p: 'Look for the name of the device plus the fault. Often somebody has had the same fault and shows the repair in a video. If a special chip is broken, the device usually cannot be repaired. Keep the device for its parts: motors, screws, speakers and connectors are useful for years.',
       },
-      { key: 'Contacts, cables, joints, capacitors. In that order.' },
+      { key: 'Check in this order: contacts, cables, joints, capacitors.' },
       { h: 'Your project' },
       {
-        p: 'Find one broken battery device at home. Write down what it does, make a guess, measure, and only then change something. Even if you fail, you will know its insides better than before.',
+        p: 'Find one broken battery device at home. Write down what it does, make a guess, measure, and only then change something. Even if the repair fails, you learn how the device is built.',
       },
       {
         check: 'A toy works only when you press on the battery cover. What do you check first?',
         answers: [
-          ['The main chip', 'Not quite. A chip does not care about the cover.'],
+          ['The main chip', 'Not quite. Pressing on the cover does not change the chip.'],
           ['The battery contacts', 'Yes. Pressing improves the contact, so it is a dirty or weak spring.', true],
           ['The motor', 'Not quite. Then pressing on the cover would change nothing.'],
         ],

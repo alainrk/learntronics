@@ -9,12 +9,12 @@ export default {
     heading: 'Ones, zeros and voltage levels',
     blocks: [
       {
-        p: 'Digital chips know only two states. We call them 1 and 0, or high and low. In the wire they are just voltages: near the supply means 1, near ground means 0.',
+        p: 'Digital chips use only two states, called 1 and 0, or high and low. On the wire they are voltages: near the supply means 1, near ground means 0.',
       },
       {
-        p: 'Why throw away everything in between? Because it makes circuits tough. A little {noise} on a wire does not matter, as long as a 1 still looks like a 1.',
+        p: 'With only two states, a little {noise} on a wire does no harm, as long as the voltage stays in the right range.',
       },
-      { h: 'What counts as 1?' },
+      { h: 'Which voltages count as 0 and 1' },
       {
         table: [
           ['Supply', 'Surely 0', 'Surely 1'],
@@ -26,10 +26,10 @@ export default {
         p: 'Between those two limits the chip may decide either way. Keep your signals out of that zone, and pass through it quickly.',
       },
       { key: 'Near the supply is 1. Near ground is 0. Avoid the middle.' },
-      { h: 'An input must never hang in the air' },
+      { h: 'Never leave an input unconnected' },
       { live: 'gate', reads: [I('L1', 'LED current', 1)] },
       {
-        p: 'Look at the two resistors of `10 kΩ` that go to ground. When a switch is open, its input would be connected to nothing, and it could read anything, even your hand nearby. The {pull-down resistor} makes sure that "nothing" means 0. A {pull-up resistor} to plus does the opposite: "nothing" means 1.',
+        p: 'Look at the two resistors of `10 kΩ` that go to ground. Without them, an open switch would leave its input connected to nothing. Such an input can read 0 or 1 at random, and even a hand nearby can change it. The {pull-down resistor} makes the input 0 when the switch is open. A {pull-up resistor} to plus does the opposite: the input is 1 when the switch is open.',
       },
       { h: 'Joining 5 V and 3.3 V chips' },
       {
@@ -53,13 +53,13 @@ export default {
     minutes: 8,
     blocks: [
       {
-        p: 'A {logic gate} looks at its inputs and gives one answer. Click the two switches and find out when the LED lights.',
+        p: 'A {logic gate} has one output that depends on its inputs. Click the two switches and find out when the LED lights.',
       },
       { live: 'gate', reads: [I('L1', 'LED current', 1)] },
       {
-        p: 'This is an **AND** gate: both must be on. A washing machine needs one: start only if the door is closed AND the button is pressed.',
+        p: 'This is an **AND** gate: both must be on. A washing machine uses this rule: start only if the door is closed AND the button is pressed.',
       },
-      { h: 'The whole family' },
+      { h: 'The common gates' },
       {
         table: [
           ['A', 'B', 'AND', 'OR', 'XOR', 'NAND', 'NOR'],
@@ -70,16 +70,16 @@ export default {
         ],
       },
       {
-        p: 'Such a list is called a truth table. OR means "one or both". XOR means "exactly one". The N at the start means "not": the opposite answer.',
+        p: 'This is called a truth table. OR means "one or both". XOR means "exactly one". The N at the start means "not": the output is the opposite.',
       },
-      { h: 'NAND can do everything' },
+      { h: 'Other gates from NAND' },
       { live: 'nand', reads: [I('L1', 'LED current', 1)] },
       {
-        p: 'The LED is off only when both switches are on. Join both inputs of a NAND, and you get a NOT: 1 becomes 0 and 0 becomes 1. From NAND gates alone you can build every other gate, and even a whole computer.',
+        p: 'The LED is off only when both switches are on. Join both inputs of a NAND, and you get a NOT: 1 becomes 0 and 0 becomes 1. You can build every other gate from NAND gates alone.',
       },
       { h: 'A lamp with two switches' },
       { live: 'xor', reads: [I('L1', 'LED current', 1)] },
-      { p: 'XOR behaves like the light on a staircase: flip either switch, and the light changes.' },
+      { p: 'XOR works like a staircase light: flip either switch, and the light changes.' },
       { key: 'AND: all. OR: at least one. XOR: exactly one.' },
       {
         check:
@@ -97,7 +97,7 @@ export default {
     heading: 'The 555 timer',
     blocks: [
       {
-        p: 'The 555 is a chip from 1972, and it is still sold everywhere. With two resistors and a capacitor it blinks or makes a tone, all by itself.',
+        p: 'The 555 is a chip from 1972 that is still sold everywhere. With two resistors and a capacitor it blinks an LED or makes a tone.',
       },
       {
         live: 'blinker',
@@ -123,7 +123,7 @@ export default {
         ],
       },
       {
-        p: 'You see it in the picture: the capacitor swings between `3 V` and `6 V` on a `9 V` battery. The supply voltage does not change the speed, because both limits move with it. That was the clever idea.',
+        p: 'The oscilloscope shows it: the capacitor swings between `3 V` and `6 V` on a `9 V` battery. The supply voltage does not change the speed, because both limits move with it.',
       },
       { h: 'Choose the speed' },
       { key: 'Frequency = 1.44 ÷ ((R1 + 2 × R2) × C).' },
@@ -131,7 +131,7 @@ export default {
         p: 'With `10 kΩ`, `68 kΩ` and `10 µF`: `1.44 ÷ (146,000 × 0.00001) = 1 Hz`. One blink each second. Use `10 nF` in place of `10 µF`, and you get about `1000 Hz`, a tone.',
       },
       {
-        p: 'It is on longer than it is off, because it fills through both resistors and empties through only one. Make R1 small compared to R2, and the two get almost equal. But keep R1 at `1 kΩ` or more, or the chip shorts the supply through it.',
+        p: 'The output is on longer than it is off, because the capacitor fills through both resistors and empties through only one. Make R1 small compared to R2, and the two times get almost equal. But keep R1 at `1 kΩ` or more, or the chip shorts the supply through it.',
       },
       {
         list: [
@@ -157,7 +157,7 @@ export default {
     heading: 'Flip-flops: one bit of memory',
     blocks: [
       {
-        p: 'A gate forgets at once: when the input changes, the answer changes. A {flip-flop} remembers. It holds one {bit} until you tell it to look again.',
+        p: 'The output of a gate changes as soon as its inputs change. A {flip-flop} has memory: it holds one {bit} until a signal tells it to take a new one.',
       },
       { live: 'memory', reads: [I('L1', 'Red: output Q'), I('L2', 'Green: not Q')] },
       { h: 'Try this' },
@@ -170,19 +170,19 @@ export default {
         ],
       },
       {
-        p: 'The chip looks at the data input only in the moment when the clock goes from 0 to 1. This moment is called the rising edge. Before and after it, the data can do what it wants.',
+        p: 'The chip looks at the data input only at the moment when the clock goes from 0 to 1. This moment is called the rising edge. Changes of the data before or after it have no effect.',
       },
       { key: 'On each clock edge, the output takes over the input.' },
-      { h: 'Why this matters' },
+      { h: 'Where flip-flops are used' },
       {
-        p: 'Eight of them side by side hold one byte. Your computer is made of gates that work something out and flip-flops that keep the result, all moving forward together, with every tick of one clock.',
+        p: 'Eight of them side by side hold one byte. In a computer, gates work out a result and flip-flops store it at each tick of a clock.',
       },
-      { h: 'Press on, press off' },
+      { h: 'One button for on and off' },
       {
         p: 'Join the "not Q" output to the data input. Now each press takes over the opposite of the last value: on, off, on, off. You will use that in the next lesson.',
       },
       {
-        p: 'With a real button you will see it miss or count twice. The metal **bounces**: it closes and opens several times within a few thousandths of a second. A resistor and a small capacitor at the button hide this.',
+        p: 'With a real button, a press sometimes seems to do nothing or counts twice. The metal **bounces**: it closes and opens several times within a few thousandths of a second. A resistor and a small capacitor at the button hide this.',
       },
       {
         check: 'The clock stays at 1 and the data input changes from 0 to 1. What does the output do?',
@@ -220,15 +220,15 @@ export default {
       },
       { h: 'Ready-made counters' },
       {
-        p: 'Nobody builds a counter from single flip-flops. A `CD4017` lights ten outputs one after the other, which is perfect for a running light or a dice. A `74HC393` holds two counters of four bits.',
+        p: 'You can buy a counter as one chip. A `CD4017` lights ten outputs one after the other, for a running light or a dice. A `74HC393` holds two counters of four bits.',
       },
       { h: 'Shift register: many LEDs, few wires' },
       {
-        p: 'Put flip-flops in a row, so that each hands its bit to the next at every clock. Now you can push in 8 bits one by one through a single wire, and see all 8 at once on 8 legs. That is a shift register, such as the `74HC595`.',
+        p: 'Put flip-flops in a row, so that each hands its bit to the next at every clock. You push in 8 bits one by one through a single wire, and all 8 appear on 8 legs. This is a shift register, such as the `74HC595`.',
       },
       {
         list: [
-          'It needs three wires from your small computer: data, clock and "show it now".',
+          'It needs three wires from the microcontroller: data, clock and "show it now".',
           'Its output feeds the next chip. So with the same three wires you can control 16, 24 or 64 LEDs.',
           'Each LED needs its own resistor. All LEDs of one chip together should stay below `70 mA`.',
         ],
@@ -236,13 +236,13 @@ export default {
       { key: 'Each flip-flop in a counter is worth twice the one before.' },
       { h: 'Your project: an electronic dice' },
       {
-        p: 'A fast 555 drives a counter with six outputs. While you hold the button, it runs far too fast to follow. Let go, and it stops at a number that nobody could plan.',
+        p: 'A fast 555 drives a counter with six outputs. While you hold the button, it runs far too fast to follow. Let go, and it stops at a random number.',
       },
       {
         check: 'How many different numbers can 6 flip-flops count?',
         answers: [
           ['6', 'Not quite. Each one doubles the number of states.'],
-          ['12', 'Not quite. It is not 6 × 2, but 2 × 2 × 2 × 2 × 2 × 2.'],
+          ['12', 'Not quite. Each one doubles the count: 2 × 2 × 2 × 2 × 2 × 2.'],
           ['64', 'Yes. From 0 to 63.', true],
         ],
       },

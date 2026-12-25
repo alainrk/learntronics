@@ -2,6 +2,7 @@
    compile(code) reads the program and throws an Error with a line number when it cannot.
    new Sketch(code, io) runs it in its own time: tick(ms) moves that time forward.
    io: { mode(pin, 'in'|'out'|'pullup'), write(pin, level 0..1), read(pin) -> volts, print(text) } */
+import { tx } from './i18n.js'
 
 const TYPES = ['void', 'int', 'long', 'float', 'double', 'bool', 'boolean', 'byte', 'char', 'unsigned', 'String']
 const WORDS = [...TYPES, 'const', 'if', 'else', 'for', 'while', 'return', 'break', 'continue']
@@ -55,7 +56,7 @@ const LEVELS = [
 ]
 
 const fail = (line, text) => {
-  throw new Error(`Line ${line}: ${text}`)
+  throw new Error(tx('Line %1: %2', line, text))
 }
 
 function tokens(code) {
@@ -69,11 +70,11 @@ function tokens(code) {
       defs[def[1]] = scan(def[2], line)
       return
     }
-    if (/^\s*#/.test(text)) fail(line, 'this small board cannot load libraries.')
+    if (/^\s*#/.test(text)) fail(line, tx('this board cannot load libraries.'))
     for (const t of scan(text, line))
       out.push(...(Object.hasOwn(defs, t.v) && t.k === 'name' ? defs[t.v].map((d) => ({ ...d, line })) : [t]))
   })
-  out.push({ k: 'end', v: 'the end of the program', line: code.split('\n').length })
+  out.push({ k: 'end', v: tx('the end of the program'), line: code.split('\n').length })
   return out
 }
 function scan(text, line) {
@@ -84,7 +85,7 @@ function scan(text, line) {
   while (re.lastIndex < text.trimEnd().length) {
     const at = re.lastIndex,
       m = re.exec(text)
-    if (!m) fail(line, `I do not understand "${text.slice(at).trim().slice(0, 12)}".`)
+    if (!m) fail(line, tx('cannot read "%1".', text.slice(at).trim().slice(0, 12)))
     if (m[1]) out.push({ k: 'num', v: Number(m[1]), float: m[1].includes('.'), line })
     else if (m[2]) out.push({ k: WORDS.includes(m[2]) ? 'word' : 'name', v: m[2], line })
     else if (m[3] != null) out.push({ k: 'text', v: plain(m[3]), line })
@@ -105,10 +106,13 @@ function compile(code) {
     need = (v) => {
       if (!take(v)) {
         const line = v === ';' && i ? T[i - 1].line : T[i].line
-        fail(line, v === ';' ? 'a semicolon ; is missing at the end.' : `I expected ${v} but found "${T[i].v}".`)
+        fail(
+          line,
+          v === ';' ? tx('a semicolon ; is missing at the end.') : tx('expected %1 but found "%2".', v, T[i].v),
+        )
       }
     },
-    name = () => (T[i].k === 'name' ? T[i++].v : fail(T[i].line, `I expected a name but found "${T[i].v}".`))
+    name = () => (T[i].k === 'name' ? T[i++].v : fail(T[i].line, tx('expected a name but found "%1".', T[i].v)))
   const isType = () => T[i].k === 'word' && (TYPES.includes(T[i].v) || T[i].v === 'const')
   const type = () => {
     let t = ''
@@ -137,7 +141,7 @@ function compile(code) {
       need(')')
       return e
     }
-    if (t.k !== 'name') fail(t.line, `I did not expect "${t.v}" here.`)
+    if (t.k !== 'name') fail(t.line, tx('"%1" does not belong here.', t.v))
     if (take('(')) {
       const args = []
       if (!is(')'))
@@ -145,12 +149,13 @@ function compile(code) {
         while (take(','))
       need(')')
       const b = Object.hasOwn(BUILTIN, t.v) && BUILTIN[t.v]
-      if (b && !b.includes(args.length)) fail(t.line, `${t.v} needs ${b.join(' or ')} values, not ${args.length}.`)
+      if (b && !b.includes(args.length))
+        fail(t.line, tx('%1 needs %2 values, not %3.', t.v, b.join(tx(' or ')), args.length))
       return { op: 'call', name: t.v, args, line: t.line, builtin: !!b, type: 'int' }
     }
     if (Object.hasOwn(CONST, t.v)) return { op: 'num', v: CONST[t.v], type: 'int' }
     const known = look(t.v)
-    if (!known) fail(t.line, `there is nothing called "${t.v}". Check the spelling, also of capital letters.`)
+    if (!known) fail(t.line, tx('there is nothing called "%1". Check the spelling, also of capital letters.', t.v))
     if (take('[')) {
       const at = expr()
       need(']')
@@ -196,8 +201,8 @@ function compile(code) {
     return a
   }
   function target(e) {
-    if (e.op !== 'var' && e.op !== 'item') fail(T[i].line, 'only a variable can be changed.')
-    if (e.fixed) fail(e.line, `"${e.name}" is const, so it cannot change.`)
+    if (e.op !== 'var' && e.op !== 'item') fail(T[i].line, tx('only a variable can be changed.'))
+    if (e.fixed) fail(e.line, tx('"%1" is const, so it cannot change.', e.name))
     return e
   }
   function assign() {
@@ -236,7 +241,7 @@ function compile(code) {
     const fixed = is('const'),
       t = type(),
       list = []
-    if (t === 'void') fail(T[i].line, 'a new part cannot start here. Is a closing } missing above?')
+    if (t === 'void') fail(T[i].line, tx('a new function cannot start here. Is a closing } missing above?'))
     do {
       const line = T[i].line,
         n = name()
@@ -266,7 +271,7 @@ function compile(code) {
     const list = []
     scopes.push({})
     while (!is('}')) {
-      if (T[i].k === 'end') fail(T[i].line, 'a closing } is missing.')
+      if (T[i].k === 'end') fail(T[i].line, tx('a closing } is missing.'))
       list.push(statement())
     }
     i++
@@ -319,7 +324,7 @@ function compile(code) {
     return { op: 'do', e, line }
   }
   while (T[i].k !== 'end') {
-    if (!isType()) fail(T[i].line, `I did not expect "${T[i].v}" here. Is a { or } in the wrong place?`)
+    if (!isType()) fail(T[i].line, tx('"%1" does not belong here. Is a { or } in the wrong place?', T[i].v))
     /* a function has a name followed by ( */
     let k = i
     while (T[k].k === 'word') k++
@@ -344,14 +349,14 @@ function compile(code) {
     funcs[n] = { args, body: block(), type: t }
     scopes.pop()
   }
-  for (const f of ['setup', 'loop']) if (!funcs[f]) throw new Error(`The program needs a part called ${f}().`)
+  for (const f of ['setup', 'loop']) if (!funcs[f]) throw new Error(tx('The program needs a function called %1().', f))
   const check = (x) => {
     if (!x || typeof x !== 'object') return
     if (x.op === 'call' && !x.builtin) {
       const f = Object.hasOwn(funcs, x.name) && funcs[x.name]
-      if (!f) fail(x.line, `there is no command called "${x.name}". Check the spelling, also of capital letters.`)
+      if (!f) fail(x.line, tx('there is no command called "%1". Check the spelling, also of capital letters.', x.name))
       if (f.args.length !== x.args.length)
-        fail(x.line, `${x.name} needs ${f.args.length} values, not ${x.args.length}.`)
+        fail(x.line, tx('%1 needs %2 values, not %3.', x.name, f.args.length, x.args.length))
       x.type = f.type
     }
     Object.values(x).forEach(check)
@@ -414,7 +419,7 @@ class Sketch {
           v = []
           for (const x of s.items || []) v.push(fit(yield* this.get(x), s.type))
           const size = yield* this.get(s.size)
-          if (size > 1000) fail(s.line, 'this list is too long for a small board.')
+          if (size > 1000) fail(s.line, tx('this list is too long for this board.'))
           while (v.length < size) v.push(0)
         } else if (s.init) v = fit(yield* this.get(s.init), s.type)
         this.vars[this.vars.length - 1][s.name] = v
@@ -455,9 +460,12 @@ class Sketch {
     return v
   }
   inside(e, list, at) {
-    if (!Array.isArray(list)) fail(e.line, `"${e.name}" is not a list.`)
+    if (!Array.isArray(list)) fail(e.line, tx('"%1" is not a list.', e.name))
     if (!(at >= 0 && at < list.length))
-      fail(e.line, `"${e.name}" has ${list.length} places, from 0 to ${list.length - 1}. There is no place ${at}.`)
+      fail(
+        e.line,
+        tx('"%1" has %2 places, from 0 to %3. There is no place %4.', e.name, list.length, list.length - 1, at),
+      )
   }
   *get(e) {
     switch (e.op) {
@@ -497,7 +505,7 @@ class Sketch {
         for (const x of e.args) a.push(yield* this.get(x))
         if (e.builtin) return yield* this.builtin(e, a)
         const f = this.funcs[e.name]
-        if (++this.depth > 50) fail(e.line, `${e.name} keeps calling itself.`)
+        if (++this.depth > 50) fail(e.line, tx('%1 keeps calling itself.', e.name))
         const mine = this.vars
         this.vars = [mine[0], Object.fromEntries(f.args.map((p, i) => [p.name, fit(a[i], p.type)]))]
         const r = yield* this.exec(f.body)
@@ -509,11 +517,12 @@ class Sketch {
   }
   *builtin(e, a) {
     const io = this.io,
-      pin = () => (a[0] >= 0 && a[0] <= 19 && Number.isInteger(a[0]) ? a[0] : fail(e.line, `there is no pin ${a[0]}.`)),
+      pin = () =>
+        a[0] >= 0 && a[0] <= 19 && Number.isInteger(a[0]) ? a[0] : fail(e.line, tx('there is no pin %1.', a[0])),
       analog = () => (a[0] < 6 ? a[0] + 14 : a[0])
     switch (e.name) {
       case 'pinMode':
-        if (typeof a[1] !== 'string') fail(e.line, 'the second value must be INPUT, OUTPUT or INPUT_PULLUP.')
+        if (typeof a[1] !== 'string') fail(e.line, tx('the second value must be INPUT, OUTPUT or INPUT_PULLUP.'))
         this.modes[pin()] = a[1]
         io.mode(a[0], a[1])
         return 0
@@ -539,7 +548,7 @@ class Sketch {
       case 'millis':
         return Math.floor(this.wake)
       case 'map':
-        if (a[2] === a[1]) fail(e.line, 'map needs two different numbers for the first range.')
+        if (a[2] === a[1]) fail(e.line, tx('map needs two different numbers for the first range.'))
         return Math.trunc(((a[0] - a[1]) * (a[4] - a[3])) / (a[2] - a[1])) + a[3]
       case 'constrain':
         return Math.max(a[1], Math.min(a[2], a[0]))
@@ -583,10 +592,10 @@ function math(e, a, b) {
     case '*':
       return a * b
     case '/':
-      if (!b) fail(e.line, 'you cannot divide by zero.')
+      if (!b) fail(e.line, tx('you cannot divide by zero.'))
       return e.type === 'int' ? Math.trunc(a / b) : a / b
     case '%':
-      if (!b) fail(e.line, 'you cannot divide by zero.')
+      if (!b) fail(e.line, tx('you cannot divide by zero.'))
       return a % b
     case '==':
       return +(a === b)

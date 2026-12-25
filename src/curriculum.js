@@ -1,3 +1,5 @@
+import { txAll } from './i18n.js'
+
 /**
  * The plan for the whole course.
  * A lesson is ready when src/lessons/index.js has an entry with the same slug.
@@ -5,7 +7,7 @@
  */
 const l = (slug, title, goal) => ({ slug, title, goal })
 
-export const COURSE = [
+export const COURSE = txAll([
   {
     id: 'first-light',
     title: 'First light',
@@ -16,10 +18,10 @@ export const COURSE = [
       l('stay-safe', 'Before we start: how to stay safe', 'Know what is safe to touch and what is not.'),
       l('the-loop', 'Electricity needs a loop', 'Explain why a circuit works or does nothing.'),
       l('voltage-and-current', 'Voltage pushes, current flows', 'Tell volts and amps apart.'),
-      l('resistance', 'Resistance: slowing it down', 'Use a resistor to set how much current flows.'),
+      l('resistance', 'Resistance', 'Use a resistor to set how much current flows.'),
       l('ohms-law', "Ohm's law", 'Find a voltage, current or resistance from the other two.'),
-      l('first-led', 'LEDs and why they need a resistor', 'Choose a resistor for any LED.'),
-      l('power-and-heat', 'Power: where the energy goes', 'Know when a part will get too hot.'),
+      l('first-led', 'Choosing a resistor for an LED', 'Choose a resistor for any LED.'),
+      l('power-and-heat', 'Power and heat', 'Know when a part will get too hot.'),
     ],
   },
   {
@@ -29,8 +31,8 @@ export const COURSE = [
     about: 'Join parts, read drawings, and measure what is going on.',
     project: 'A light tester that shows how bright a room is',
     lessons: [
-      l('series', 'One after another: series', 'Predict current and voltage in a chain of parts.'),
-      l('parallel', 'Side by side: parallel', 'Predict how current splits.'),
+      l('series', 'Parts in series', 'Predict current and voltage in a chain of parts.'),
+      l('parallel', 'Parts in parallel', 'Predict how current splits.'),
       l('voltage-divider', 'The voltage divider', 'Make a smaller voltage from a bigger one, and know when not to.'),
       l('knobs-and-sensors', 'Knobs and sensors', 'Turn light, heat or a knob into a voltage.'),
       l('read-schematics', 'Reading a schematic', 'Go from a drawing to a circuit.'),
@@ -42,25 +44,25 @@ export const COURSE = [
     id: 'storing-energy',
     title: 'Storing energy',
     kind: 'core',
-    about: 'Parts that remember: capacitors and coils.',
+    about: 'Capacitors, coils and transformers.',
     project: 'A light that fades out slowly',
     lessons: [
-      l('capacitors', 'Capacitors: small buckets of charge', 'Say what a capacitor does in a circuit.'),
-      l('rc-time', 'How long does it take? RC time', 'Choose a resistor and a capacitor for a delay.'),
-      l('smoothing', 'Smoothing and decoupling', 'Know why every chip has a small capacitor next to it.'),
-      l('inductors', 'Inductors: current with a habit', 'Explain why coils fight sudden changes.'),
+      l('capacitors', 'Capacitors', 'Say what a capacitor does in a circuit.'),
+      l('rc-time', 'RC time: how long a capacitor takes to fill', 'Choose a resistor and a capacitor for a delay.'),
+      l('smoothing', 'Smoothing and decoupling', 'Explain why every chip has a small capacitor next to it.'),
+      l('inductors', 'Inductors', 'Explain why coils fight sudden changes.'),
       l('transformers', 'Transformers and magnetism', 'Explain how voltage goes up or down between coils.'),
     ],
   },
   {
     id: 'one-way-and-switches',
-    title: 'One-way streets and switches',
+    title: 'Diodes and transistors',
     kind: 'core',
-    about: 'Diodes and transistors, the parts that make decisions.',
+    about: 'Send current one way only, and switch big loads with small signals.',
     project: 'A night light that turns on by itself',
     lessons: [
-      l('diodes', 'Diodes: one way only', 'Protect a circuit from a battery put in backwards.'),
-      l('zeners', 'Zener diodes: holding a voltage', 'Make a simple fixed voltage.'),
+      l('diodes', 'Diodes', 'Protect a circuit from a battery put in backwards.'),
+      l('zeners', 'Zener diodes', 'Make a simple fixed voltage.'),
       l('npn-switch', 'The transistor as a switch', 'Turn on something big with something small.'),
       l('pnp', 'PNP: switching from the top', 'Choose between NPN and PNP.'),
       l('mosfets', 'MOSFETs: switching with voltage', 'Drive a motor or an LED strip.'),
@@ -69,7 +71,7 @@ export const COURSE = [
   },
   {
     id: 'signals',
-    title: 'Signals that move',
+    title: 'Signals',
     kind: 'core',
     about: 'Voltages that change with time, and how to see them.',
     project: 'A simple tone control',
@@ -77,14 +79,14 @@ export const COURSE = [
       l('ac-and-dc', 'AC and DC', 'Tell the two apart and know where each is used.'),
       l('frequency', 'Frequency, period and size', 'Describe a wave with numbers.'),
       l('oscilloscope', 'Reading an oscilloscope', 'See and measure a changing voltage.'),
-      l('impedance', 'Impedance: resistance that depends on speed', 'Predict how parts treat fast and slow signals.'),
-      l('filters', 'Filters: keep some, drop the rest', 'Remove noise or bass from a signal.'),
-      l('decibels', 'Decibels without fear', 'Read a dB chart.'),
+      l('impedance', 'Impedance', 'Predict how parts treat fast and slow signals.'),
+      l('filters', 'Filters', 'Remove noise or bass from a signal.'),
+      l('decibels', 'Decibels', 'Read a dB chart.'),
     ],
   },
   {
     id: 'power',
-    title: 'Powering things',
+    title: 'Power supplies',
     kind: 'core',
     about: 'Batteries, USB and steady voltages.',
     project: 'A USB bench supply for 3.3 V and 5 V',
@@ -99,16 +101,16 @@ export const COURSE = [
   },
   {
     id: 'amplifying',
-    title: 'Making signals bigger',
+    title: 'Amplifiers',
     kind: 'core',
-    about: 'Amplifiers, and the very useful op amp.',
+    about: 'Transistor amplifiers, op amps and comparators.',
     project: 'A clap switch',
     lessons: [
       l('transistor-amplifier', 'The transistor as an amplifier', 'Set up a one-transistor amplifier.'),
-      l('op-amp-rules', 'Op amps: two rules', 'Predict what an op amp circuit does.'),
+      l('op-amp-rules', 'The two op amp rules', 'Predict what an op amp circuit does.'),
       l('gain', 'Setting the gain', 'Make a signal 10 times bigger with two resistors.'),
-      l('comparators', 'Comparators: yes or no', 'Turn a sensor voltage into on or off.'),
-      l('real-op-amps', 'What real op amps cannot do', 'Choose an op amp from a datasheet.'),
+      l('comparators', 'Comparators', 'Turn a sensor voltage into on or off.'),
+      l('real-op-amps', 'Limits of real op amps', 'Choose an op amp from a datasheet.'),
     ],
   },
   {
@@ -116,7 +118,7 @@ export const COURSE = [
     title: 'Digital logic',
     kind: 'track',
     wire: 'blue',
-    about: 'Ones, zeros and the chips that count.',
+    about: 'Logic gates, timers, memory and counters.',
     project: 'An electronic dice',
     lessons: [
       l('ones-and-zeros', 'Ones, zeros and voltage levels', 'Know what a chip reads as 1 or 0.'),
@@ -140,7 +142,7 @@ export const COURSE = [
       l('inputs', 'Buttons and sensors', 'Read digital and analog inputs.'),
       l('pwm', 'Dimming and speed control with PWM', 'Control brightness and motor speed.'),
       l('buses', 'Talking to modules: I2C, SPI and serial', 'Connect a display and a sensor.'),
-      l('driving-loads', 'Driving motors, servos and LED strips', 'Power big things without harming the board.'),
+      l('driving-loads', 'Driving motors, servos and LED strips', 'Power big loads without damaging the board.'),
       l('wifi', 'Going online with an ESP32', 'Send sensor data over WiFi.'),
       l('low-power', 'Running for months on a battery', 'Use sleep modes and measure the result.'),
     ],
@@ -158,8 +160,8 @@ export const COURSE = [
       l('preamp', 'A microphone preamp', 'Make a tiny signal usable.'),
       l('power-amp', 'Driving a speaker', 'Build a small amplifier.'),
       l('noise', 'Hum and noise', 'Find and reduce unwanted sound.'),
-      l('fuzz', 'Distortion on purpose', 'Clip a signal so it sounds good.'),
-      l('oscillators', 'Oscillators: making a tone', 'Build the heart of a synth.'),
+      l('fuzz', 'Distortion and fuzz', 'Clip a signal so it sounds good.'),
+      l('oscillators', 'Oscillators: making a tone', 'Build a circuit that makes a tone.'),
       l('synth', 'A tiny synth', 'Join an oscillator, a filter and a volume control.'),
     ],
   },
@@ -168,15 +170,15 @@ export const COURSE = [
     title: 'Repair',
     kind: 'track',
     wire: 'red',
-    about: 'Open things, find the fault, fix it. Low voltage devices only.',
-    project: 'Bring one broken battery device back to life',
+    about: 'Find and fix faults in low voltage devices.',
+    project: 'Repair one broken battery device',
     lessons: [
       l('repair-safety', 'What not to open', 'Spot devices that stay dangerous when unplugged.'),
       l('soldering', 'Soldering and removing parts', 'Make a good joint and undo a bad one.'),
       l('identify-parts', 'Naming the parts on a board', 'Read markings and find datasheets.'),
       l('fault-finding', 'A method to find the fault', 'Split a circuit in halves until the fault is found.'),
       l('testing-parts', 'Testing parts with a multimeter', 'Tell a good part from a dead one.'),
-      l('common-faults', 'The usual suspects', 'Check the most likely causes first.'),
+      l('common-faults', 'Common faults', 'Check the most likely causes first.'),
     ],
   },
   {
@@ -185,11 +187,11 @@ export const COURSE = [
     kind: 'track',
     wire: 'yellow',
     projectPage: 'lamp',
-    about: 'From an idea to a real board in your hand.',
+    about: 'Design a board, order it and test it.',
     project: 'A USB battery lamp board',
     lessons: [
       l('from-idea', 'From idea to schematic', 'Turn needs into a block diagram and a parts list.'),
-      l('datasheets', 'Reading a datasheet', 'Find the five numbers that matter.'),
+      l('datasheets', 'Reading a datasheet', 'Find the five numbers you need.'),
       l('kicad-schematic', 'Drawing the schematic in KiCad', 'Make a clean, checked schematic.'),
       l('footprints', 'Footprints and choosing parts', 'Match each symbol to a real part you can buy.'),
       l('layout', 'Placing parts and drawing tracks', 'Lay out a two-layer board.'),
@@ -197,4 +199,4 @@ export const COURSE = [
       l('bring-up', 'Assembly and first power-on', 'Test a new board step by step.'),
     ],
   },
-]
+])

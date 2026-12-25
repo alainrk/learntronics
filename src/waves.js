@@ -1,3 +1,4 @@
+import { tx } from './i18n.js'
 import { volts } from './board.js'
 import { fmt } from './sim.js'
 import { $, $$, el } from './ui.js'
@@ -16,14 +17,14 @@ function waves(board, cfg) {
     trace = [],
     keep = still ? 2.2 * T : T
   const e = el(
-    `<section class="waves" aria-label="Oscilloscope"><div class="scope-h">${cfg.probes
+    `<section class="waves" aria-label="${tx('Oscilloscope')}"><div class="scope-h">${cfg.probes
       .map(
         ([name], i) =>
-          `<span class="ch ${'ab'[i]}"><b>${'AB'[i]}</b><span>${name}, highest <span class="val"></span></span></span>`,
+          `<span class="ch ${'ab'[i]}"><b>${'AB'[i]}</b><span>${name}, ${tx('highest')} <span class="val"></span></span></span>`,
       )
       .join(
         '',
-      )}<span class="val">${fmt(T / 10, 's')} and ${fmt(cfg.step, 'V')} per square</span></div><svg class="tr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Voltage over time: ${cfg.probes.map((p) => p[0]).join(' and ')}"></svg></section>`,
+      )}<span class="val">${tx('%1 and %2 per square', fmt(T / 10, 's'), fmt(cfg.step, 'V'))}</span></div><svg class="tr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${tx('Voltage over time')}: ${cfg.probes.map((p) => p[0]).join(', ')}"></svg></section>`,
   )
   const svg = $('svg', e),
     tops = $$('.ch .val', e)

@@ -17,7 +17,7 @@ export default {
   'ac-and-dc': {
     minutes: 7,
     blocks: [
-      { p: 'Until now the current always went the same way around. Watch what it does here.' },
+      { p: 'Until now the current always went the same way around. Here it changes direction.' },
       {
         live: 'wave',
         controls: [HEIGHT('V', 'Height of the wave', 1, 5, 0.5), FREQ('V', 1, 5)],
@@ -27,11 +27,11 @@ export default {
       {
         p: 'The dots move forward, stop, and move back, again and again. This is {alternating current}, or **AC**. What a battery gives is {direct current}, or **DC**.',
       },
-      { h: 'Below zero?' },
+      { h: 'Negative voltage' },
       {
-        p: 'The line goes under `0 V`. A negative voltage is nothing strange. It only means that the push is now the other way around, compared to the point that we call {ground}.',
+        p: 'The line goes under `0 V`. A negative voltage means that the push is now the other way around, compared to the point that we call {ground}.',
       },
-      { h: 'Who uses what' },
+      { h: 'Where each one is used' },
       {
         table: [
           ['DC', 'AC'],
@@ -43,7 +43,7 @@ export default {
       {
         p: 'The {mains} is AC because a {transformer} can then change its voltage easily. High voltage travels far with little loss, and near your home it is brought down. Your devices turn it into DC again.',
       },
-      { p: 'Sound is AC too. The voltage from a microphone swings to both sides, just like the air does.' },
+      { p: 'Sound is AC too. The voltage from a microphone swings to both sides of zero, like the air pressure does.' },
       { key: 'DC flows one way. AC goes back and forth.' },
       {
         check: 'You connect an LED with its resistor to a slow AC source. What do you see?',
@@ -66,7 +66,7 @@ export default {
     minutes: 8,
     heading: 'Frequency, period and size',
     blocks: [
-      { p: 'Two numbers describe most waves: how often it repeats, and how high it goes.' },
+      { p: 'Two numbers describe most waves: how often they repeat, and how high they go.' },
       {
         live: 'tone',
         speed: 0.001,
@@ -75,7 +75,7 @@ export default {
         scope: { seconds: 0.005, range: [-6, 6], step: 3, probes: [['Source', [220, 80]]] },
       },
       { p: 'Time runs 1000 times slower here. Raise the {frequency} and the waves move closer together.' },
-      { h: 'How often' },
+      { h: 'Frequency and period' },
       {
         list: [
           '**{Frequency}** is how many times it repeats each second, in hertz (Hz).',
@@ -93,7 +93,7 @@ export default {
           ['WiFi', '`2.4 GHz`', 'less than a billionth of a second'],
         ],
       },
-      { h: 'How high' },
+      { h: 'Amplitude, peak to peak and RMS' },
       {
         list: [
           '**{Amplitude}**, or peak: from the middle to the top.',
@@ -124,7 +124,7 @@ export default {
         reads: [I('R')],
         scope: { seconds: 0.002, range: [-4, 4], step: 2, probes: [['Unknown signal', [220, 80]]] },
       },
-      { h: 'Read this one yourself' },
+      { h: 'How to read this signal' },
       {
         steps: [
           'Read the scale above the picture: how much time and how much voltage is one square?',
@@ -134,8 +134,8 @@ export default {
           'Count the squares from the middle to the top. Here it is one square of `2 V`.',
         ],
       },
-      { key: 'Squares × scale, and then you have the number.' },
-      { h: 'The three controls that matter' },
+      { key: 'Number of squares × scale = the value.' },
+      { h: 'The three main controls' },
       {
         table: [
           ['Control', 'What it does'],
@@ -154,7 +154,7 @@ export default {
           'Never use a normal oscilloscope on anything that is connected to the {mains}. Use it on circuits that run from a battery.',
       },
       {
-        p: 'You do not need to buy one now. The sandbox has a scope with two probes, and it is enough for the whole course.',
+        p: 'You do not need to buy one now. The sandbox has a scope with two probes, which is enough for the whole course.',
       },
       {
         check: 'One wave is 5 squares wide, and one square is 1 ms. What is the frequency?',
@@ -170,7 +170,7 @@ export default {
     minutes: 9,
     blocks: [
       {
-        p: 'A resistor treats all signals the same. Capacitors and coils do not. How much they hold back depends on how fast the signal changes.',
+        p: 'A resistor treats all signals the same. How much a capacitor or a coil holds back depends on how fast the signal changes.',
       },
       {
         live: 'acCap',
@@ -192,21 +192,21 @@ export default {
       },
       { live: 'acCoil', speed: 0.001, controls: [FREQ('V1')], reads: [I('L1', 'Current', 1)] },
       { p: 'The coil does the opposite: the faster the signal, the less gets through.' },
-      { h: 'One word for all of them' },
+      { h: 'Impedance' },
       { p: '{Impedance} is how hard it is for a changing current to flow. It is measured in ohms, like resistance.' },
       {
         table: [
           ['Part', 'Slow signal', 'Fast signal'],
-          ['Resistor', 'the same', 'the same'],
-          ['Capacitor', 'blocks', 'passes'],
-          ['Inductor', 'passes', 'blocks'],
+          ['Resistor', 'same effect', 'same effect'],
+          ['Capacitor', 'blocks', 'lets through'],
+          ['Inductor', 'lets through', 'blocks'],
         ],
       },
       {
-        p: 'For a capacitor there is a simple formula: `1 ÷ (6.28 × frequency × capacitance)`. So `100 nF` is about `16 kΩ` at `100 Hz`, but only `160 Ω` at `10 kHz`.',
+        p: 'For a capacitor the formula is `1 ÷ (6.28 × frequency × capacitance)`. So `100 nF` is about `16 kΩ` at `100 Hz`, but only `160 Ω` at `10 kHz`.',
       },
       {
-        p: 'You will also see the word on speakers (`8 Ω`) and headphones (`32 Ω`). It tells the amplifier how much current they will ask for.',
+        p: 'You will also see the word on speakers (`8 Ω`) and headphones (`32 Ω`). It tells you how much current they will take from the amplifier.',
       },
       { key: 'Capacitors pass fast changes. Coils pass slow ones.' },
       {
@@ -223,7 +223,7 @@ export default {
     minutes: 10,
     blocks: [
       {
-        p: 'Build a {voltage divider} from a resistor and a capacitor. Now the share depends on the frequency, and you have a {filter}.',
+        p: 'Build a {voltage divider} from a resistor and a capacitor. Now the share depends on the frequency. This is a {filter}.',
       },
       { h: 'Low pass: keep the slow, drop the fast' },
       {
@@ -261,12 +261,12 @@ export default {
         },
       },
       { p: 'The same parts in the other order keep the fast signals and drop the slow ones.' },
-      { h: 'Where is the border?' },
-      { p: 'The border is called the **cutoff**. There the output has fallen to about 71 percent.' },
+      { h: 'The cutoff' },
+      { p: 'The border between the two is called the **cutoff**. There the output has fallen to about 71 percent.' },
       { key: 'Cutoff = 1 ÷ (6.28 × R × C).' },
       { pencil: '1 kΩ and 100 nF: about 1600 Hz' },
       {
-        p: 'It is not a wall but a slope. Far beyond the cutoff, twice the frequency means half the output. For a steeper slope you use more than one filter.',
+        p: 'The output falls gradually. In a low pass, far above the cutoff, twice the frequency means half the output. For a steeper slope you use more than one filter.',
       },
       {
         list: [
@@ -289,7 +289,7 @@ export default {
     minutes: 7,
     blocks: [
       {
-        p: 'Sound and radio signals cover a huge range. The loudest sound you can stand has about a million times the pressure of the quietest you can hear. {Decibel|Decibels} squeeze such numbers into a short scale.',
+        p: 'Sound and radio signals cover a huge range. The loudest sound you can stand has about a million times the pressure of the quietest you can hear. {Decibel|Decibels} fit such numbers into a short scale.',
       },
       { h: 'Multiplying becomes adding' },
       { p: 'A decibel value always **compares** two sizes. Each step of `20 dB` means 10 times the voltage.' },
@@ -306,10 +306,10 @@ export default {
         ],
       },
       {
-        p: 'Remember only three: `6 dB` is double, `20 dB` is ten times, and a minus sign means smaller. The rest you add up. An amplifier with `26 dB` makes the voltage `10 × 2 = 20` times bigger, because `26 = 20 + 6`.',
+        p: 'Learn three facts: `6 dB` is double, `20 dB` is ten times, and a minus sign means smaller. You get other values by adding. An amplifier with `26 dB` makes the voltage `10 × 2 = 20` times bigger, because `26 = 20 + 6`.',
       },
       { key: '+6 dB doubles the voltage. +20 dB makes it 10 times bigger.' },
-      { h: 'Compared to what?' },
+      { h: 'What 0 dB means' },
       {
         p: 'Sometimes a letter tells what the `0` is. `dBV` compares with `1 V`. `dBu` compares with `0.775 V` and is used in studios. For loudness in air, `0 dB` is about the quietest sound a person can hear.',
       },
@@ -341,7 +341,7 @@ export default {
       },
       { key: 'Hours = capacity in mAh ÷ current in mA.' },
       {
-        p: 'A `2000 mAh` cell can give `20 mA` for about `100 hours`. In real life expect a bit less, because the voltage sinks along the way and your circuit may stop early.',
+        p: 'A `2000 mAh` cell can give `20 mA` for about `100 hours`. Expect a bit less, because the voltage falls as the cell empties and your circuit may stop early.',
       },
       {
         table: [
@@ -353,7 +353,7 @@ export default {
           ['Lithium cell `18650`', '`3.7 V`', '`2000` to `3500 mAh`'],
         ],
       },
-      { h: 'The hidden resistor' },
+      { h: 'The resistance inside the battery' },
       { p: 'Every battery has some resistance inside. Lower the load below and watch the voltage that arrives.' },
       {
         live: 'weak',
@@ -364,7 +364,7 @@ export default {
         reads: [V('RL', 'At the load', 1), I('RL')],
       },
       {
-        p: 'With a small current you hardly notice it. With a big one the battery sags. In an old battery this inner resistance is much higher. That is why an empty battery can still show almost full voltage on a meter, and then collapses as soon as you use it.',
+        p: 'With a small current you hardly notice it. With a big one the voltage of the battery drops. In an old battery this inner resistance is much higher. That is why an empty battery can still show almost full voltage on a meter, and then drop to a low voltage as soon as you use it.',
       },
       { h: 'Joining cells' },
       {
@@ -405,7 +405,7 @@ export default {
     minutes: 9,
     blocks: [
       {
-        p: 'The wall gives AC, and your circuit wants DC. Inside a simple old adapter there are four steps: a {transformer} makes the voltage smaller, diodes force one direction, a capacitor fills the gaps, and a regulator makes it exact.',
+        p: 'The wall socket gives AC, and your circuit needs DC. Inside an old adapter there are four steps: a {transformer} makes the voltage smaller, diodes force one direction, a capacitor fills the gaps, and a regulator makes the voltage exact.',
       },
       {
         p: 'Here are the diodes and the capacitor, after the transformer. The source is low voltage, like everything in this course.',
@@ -432,7 +432,7 @@ export default {
         p: 'Follow the dots. In one half of the wave, two of the diodes conduct. In the other half, the other two do. Whichever end of the source is plus, it always reaches the same wire. This is a bridge {rectifier}. You can buy the four diodes as one part.',
       },
       {
-        p: 'The price is two diodes in the path, so about `1.4 V` is lost. That is why the output is below the `8 V` peak of the source.',
+        p: 'There are always two diodes in the path, so about `1.4 V` is lost. That is why the output is below the `8 V` peak of the source.',
       },
       { h: 'The capacitor' },
       {
@@ -458,24 +458,24 @@ export default {
     minutes: 9,
     blocks: [
       {
-        p: 'A battery sags, and an adapter has ripple. A chip wants exactly `5 V` or `3.3 V`. A linear {regulator} is a small chip with three legs, in, ground and out, that takes care of it.',
+        p: 'The voltage of a battery drops, and an adapter has ripple. Many chips need a steady `5 V` or `3.3 V`. A linear {regulator} gives that. It is a small chip with three legs: in, ground and out.',
       },
       { h: 'How it works' },
       {
-        p: 'Think of a transistor as a tap and of somebody who watches the output and turns the tap all the time. If the output falls, the tap opens. The voltage that is left over stays on the regulator, and there it becomes **heat**.',
+        p: 'A transistor inside works like a tap. The chip measures the output all the time: if the output falls, it opens the tap a little more. The voltage that is left over stays across the regulator, and there it becomes **heat**.',
       },
       { key: 'Heat = (input − output) × current.' },
       {
-        p: 'Example: from `9 V` to `5 V` with `100 mA`. The regulator gets `4 V × 0.1 A = 0.4 W`. That is fine. With `500 mA` it is `2 W`, and without a {heat sink} it gets far too hot. Then it protects itself and turns off.',
+        p: 'Example: from `9 V` to `5 V` with `100 mA`. The regulator gets `4 V × 0.1 A = 0.4 W`. That is fine. With `500 mA` it is `2 W`, and without a {heat sink} the regulator gets far too hot. Many types then turn off to protect themselves.',
       },
-      { h: 'The Zener circuit does the same in small' },
+      { h: 'The same job with a Zener diode' },
       {
         live: 'zener',
         controls: [{ part: 'B1', label: 'Battery voltage', unit: 'V', min: 0, max: 12, step: 0.5 }],
         reads: [V('R2', 'Output', 1), { label: 'Heat in the first resistor', show: 'watts', part: 'R1' }],
       },
       {
-        p: 'Here the resistor takes the voltage that is left over. Raise the battery voltage: the output stays, and the heat goes up. A regulator is much better at this, but the heat follows the same rule.',
+        p: 'Here the resistor takes the voltage that is left over. Raise the battery voltage: the output stays, and the heat goes up. A regulator holds the output much better, but the heat follows the same rule.',
       },
       { h: 'Choosing one' },
       {
@@ -513,11 +513,11 @@ export default {
     minutes: 9,
     blocks: [
       {
-        p: 'A linear regulator burns what it does not need. A switching regulator does something smarter: it takes small portions of energy and passes them on, thousands of times each second.',
+        p: 'A linear regulator turns the voltage it does not need into heat. A switching regulator wastes much less: it takes small portions of energy and passes them on, thousands of times each second.',
       },
       { h: 'Down: the buck converter' },
       {
-        p: 'Here the source plays a very fast switch. It gives `9 V` half of the time and `0 V` the other half. Time runs 10,000 times slower.',
+        p: 'Here the source works as a very fast switch. It gives `9 V` half of the time and `0 V` the other half. Time runs 10,000 times slower.',
       },
       {
         live: 'buck',
@@ -541,7 +541,7 @@ export default {
       },
       { h: 'Up: the boost converter' },
       {
-        p: 'It works the other way around too. The switch first connects the coil to ground, so that the current in it grows. Then the switch opens. The coil wants its current to go on, and pushes the voltage **up**, through a diode into the capacitor. This is how one cell of `3.7 V` gives `5 V` for USB.',
+        p: 'A coil can also raise the voltage. The switch first connects the coil to ground, so that the current in it grows. Then the switch opens. The coil keeps its current going, and this pushes the voltage **up**. The current goes through a diode into the capacitor. This is how one cell of `3.7 V` gives `5 V` for USB.',
       },
       {
         table: [
@@ -582,7 +582,7 @@ export default {
     heading: 'Lithium batteries, safely',
     blocks: [
       {
-        p: 'Lithium cells hold a lot of energy in little space. That is why they are in every phone, and also why they can catch fire. You can use them well if you follow a few strict rules.',
+        p: 'Lithium cells hold a lot of energy in little space. That is why they are in every phone, and also why they can catch fire. You can use them safely only if you follow strict rules.',
       },
       {
         careful:
@@ -601,11 +601,11 @@ export default {
       {
         p: 'Too much voltage, a voltage that is too low, a short circuit, heat, and a hole or a bend: each of these can ruin a cell or set it on fire.',
       },
-      { h: 'Two different helpers' },
+      { h: 'Protection board and charger' },
       {
         list: [
-          '**The protection board** turns the cell off when it is too full, too empty or shorted. It is the emergency brake.',
-          '**The charger** fills the cell in the right way: a steady current first, then exactly `4.2 V` until the current gets small. It is not the same thing as the brake, and you need both.',
+          '**The protection board** turns the cell off when it is too full, too empty or shorted. It is for emergencies.',
+          '**The charger** fills the cell in the right way: a steady current first, then exactly `4.2 V` until the current gets small. It does not replace the protection board. You need both.',
         ],
       },
       { key: 'Buy a cell with protection. Charge it with a charger made for it.' },
@@ -639,14 +639,14 @@ export default {
     heading: 'Fuses and protection',
     blocks: [
       {
-        p: 'Things go wrong: a loose wire, a battery put in backwards, a slip with a screwdriver. Good protection turns a disaster into a small repair.',
+        p: 'A loose wire, a battery put in backwards or a slip with a screwdriver can damage a circuit or start a fire. Good protection limits the damage.',
       },
       { h: 'Against too much current' },
       {
         p: 'A {fuse} is a thin wire that melts first. It goes in the plus wire, right after the battery, so that everything behind it is protected. Choose it a bit above your normal current: for `300 mA`, take `500 mA`.',
       },
       {
-        p: 'A **resettable fuse** (PTC) gets hot and lets almost nothing through. When it has cooled down, it works again. That is handy for USB projects.',
+        p: 'A **resettable fuse** (PTC) gets hot when the current is too high, and then lets almost nothing through. When it has cooled down, it works again. It is useful in USB projects.',
       },
       { p: 'A fuse protects against **fire**. It is too slow to save a chip or an LED.' },
       { h: 'Against the wrong direction' },
@@ -656,7 +656,7 @@ export default {
         reads: [I('D', 'LED current', 1), V('G', 'Across the diode')],
       },
       {
-        p: 'You know this one: a diode in the plus wire. It costs some voltage. With bigger currents, people use a MOSFET in place of the diode, because it loses much less.',
+        p: 'This is a diode in the plus wire, as in an earlier lesson. Some voltage is lost across it. With bigger currents, people use a MOSFET in place of the diode, because it loses much less.',
       },
       { h: 'Against voltage that is too high' },
       {
@@ -722,10 +722,10 @@ export default {
       },
       { h: 'Step one: find a resting point' },
       {
-        p: 'With no signal, the collector should sit near the middle, so the wave has room both up and down. Two resistors make a {voltage divider} that holds the base at about `1.5 V`. The emitter sits `0.7 V` below, so about `0.9 V` is across its resistor of `1 kΩ`, and `0.9 mA` flows.',
+        p: 'With no signal, the collector should sit near the middle, so the wave has room both up and down. Two resistors make a {voltage divider} that holds the base at about `1.6 V`. The emitter sits `0.7 V` below, so about `0.9 V` is across its resistor of `1 kΩ`, and `0.9 mA` flows.',
       },
       {
-        p: 'That same current goes through the collector resistor: `0.9 mA × 4.7 kΩ = 4.2 V`. So the collector rests at about `9 − 4.2 = 4.8 V`. Just right.',
+        p: 'That same current goes through the collector resistor: `0.9 mA × 4.7 kΩ = 4.2 V`. So the collector rests at about `9 − 4.2 = 4.8 V`, near the middle.',
       },
       { h: 'Step two: the gain' },
       {
@@ -761,14 +761,14 @@ export default {
     heading: 'Op amps: two rules',
     blocks: [
       {
-        p: 'An {op amp} is an amplifier in a chip, with dozens of transistors inside. You do not need to know them. Two rules are enough to understand most circuits.',
+        p: 'An {op amp} is an amplifier in a chip, with dozens of transistors inside. Two rules are enough to understand most op amp circuits.',
       },
       { h: 'What it does by itself' },
       {
-        p: 'It looks at the difference between its two inputs, `+` and `−`, and makes it enormously bigger, 100,000 times or more. Alone, that is far too much: the output is always at one of its limits.',
+        p: 'It takes the difference between its two inputs, `+` and `−`, and makes it 100,000 times bigger or more. With so much gain, the output of an op amp alone is almost always at one of its limits.',
       },
       {
-        p: 'So we lead a part of the output back to the `−` input. This is called {feedback}. When the output gets too high, the `−` input goes up, and that pushes the output down again. It finds its balance by itself.',
+        p: 'So we lead a part of the output back to the `−` input. This is called {feedback}. When the output gets too high, the `−` input goes up, and that pushes the output down again. So the output settles at a steady value.',
       },
       { h: 'The two rules' },
       {
@@ -815,7 +815,7 @@ export default {
     heading: 'Setting the gain',
     blocks: [
       {
-        p: 'Two resistors decide how many times bigger the output is. That is all. Nothing about the inside of the chip matters.',
+        p: 'Two resistors decide how many times bigger the output is. The inside of the chip does not matter here.',
       },
       {
         live: 'gain',
@@ -836,11 +836,11 @@ export default {
       { p: 'In this circuit the signal goes into the `+` input.' },
       { key: 'Gain = 1 + R2 ÷ R1.' },
       {
-        p: 'With `9 kΩ` and `1 kΩ` that is `1 + 9 = 10`. In the shop you find `9.1 kΩ`, or you take `10 kΩ` and get 11 times. For music nobody hears the difference.',
+        p: 'With `9 kΩ` and `1 kΩ` that is `1 + 9 = 10`. In the shop you find `9.1 kΩ`, or you take `10 kΩ` and get 11 times. In music you do not hear the difference.',
       },
       { h: 'Output upside down' },
       {
-        p: 'You can also lead the signal through R1 into the `−` input and connect `+` to ground. Then the gain is `R2 ÷ R1`, and the wave is upside down. You need this version to mix several signals: each gets its own R1, and they simply add up.',
+        p: 'You can also lead the signal through R1 into the `−` input and connect `+` to ground. Then the gain is `R2 ÷ R1`, and the wave is upside down. You need this version to mix several signals: each gets its own R1, and they add up.',
       },
       { h: 'Good values' },
       { p: 'Stay between `1 kΩ` and `100 kΩ`. Smaller ones waste current. Bigger ones pick up {noise}.' },
@@ -861,7 +861,7 @@ export default {
     minutes: 9,
     blocks: [
       {
-        p: 'Take the {feedback} away, and an op amp becomes a judge. It compares two voltages and answers only yes or no.',
+        p: 'Without {feedback}, an op amp compares two voltages. Its output has only two states: high or low.',
       },
       {
         live: 'compare',
@@ -872,18 +872,18 @@ export default {
         reads: [I('D', 'LED current', 1), V('S', 'Sensor voltage')],
       },
       {
-        p: 'The sensor drives the `+` input, and the knob sets the limit on the `−` input. When it gets dark enough, the sensor voltage passes the limit, and the LED turns fully on. There is no half.',
+        p: 'The sensor drives the `+` input, and the knob sets the limit on the `−` input. When it gets dark enough, the sensor voltage passes the limit, and the LED turns fully on.',
       },
       { key: 'Plus input higher: output high. Minus input higher: output low.' },
       {
         p: 'Compare this with the night light that has only a transistor. There the LED fades in slowly, and the point is hard to set. Here you choose it exactly with the knob.',
       },
-      { h: 'The nervous border' },
+      { h: 'Hysteresis: two limits' },
       {
-        p: 'When the sensor voltage is right at the limit, a little {noise} makes the output jump back and forth. The cure is a second, higher limit for turning on and a lower one for turning off. This is called **hysteresis**. You get it with a big resistor, about 10 to 100 times the others, from the output to the `+` input.',
+        p: 'When the sensor voltage is right at the limit, a little {noise} makes the output jump back and forth. The solution is two limits: a higher one for turning on and a lower one for turning off. This is called **hysteresis**. You get it with a big resistor, about 10 to 100 times the others, from the output to the `+` input.',
       },
       {
-        p: 'Your fridge does the same: it turns on at 7 degrees and off at 4. Without that gap, it would switch every few seconds.',
+        p: 'A fridge works like this: for example, it turns on at 7 degrees and off at 4. Without that gap, it would switch every few seconds.',
       },
       { h: 'Special chips' },
       {
@@ -900,7 +900,7 @@ export default {
       {
         check: 'A fan turns on and off every second when the room is at the set temperature. What is missing?',
         answers: [
-          ['A stronger fan', 'Not quite. The fan is fine. The decision is nervous.'],
+          ['A stronger fan', 'Not quite. The fan is fine. The problem is that there is only one limit for on and off.'],
           [
             'Hysteresis: two limits with a gap',
             'Yes. Then it turns on at one temperature and off at a lower one.',
@@ -915,7 +915,7 @@ export default {
     minutes: 8,
     blocks: [
       {
-        p: 'The two rules describe a perfect op amp. Real ones come close, but each has limits. If you know five of them, you can read any data sheet and avoid most surprises.',
+        p: 'The two rules describe a perfect op amp. Real ones come close, but each has limits. These five are the ones to look for in a data sheet.',
       },
       { h: 'Five limits' },
       {
@@ -932,7 +932,7 @@ export default {
           ['Offset', 'A small error, about `1` to `5 mV`', 'the signal is tiny'],
         ],
       },
-      { h: 'See the first one' },
+      { h: 'Output swing in the simulator' },
       {
         live: 'gain',
         speed: 0.01,
@@ -949,17 +949,17 @@ export default {
         },
       },
       {
-        p: 'The supply is plus and minus `9 V`, but the wave gets flat a little before that. Our simulator does not show the speed limits.',
+        p: 'The supply is plus and minus `9 V`, but the wave gets flat a little before that. Our simulator does not show the bandwidth and slew rate limits.',
       },
       { h: 'Bandwidth in one example' },
       {
-        p: 'An `LM358` has a bandwidth of about `1 MHz`. With a gain of 100, only `1,000,000 ÷ 100 = 10 kHz` is left. That is not enough for all of the music. Use two stages with a gain of 10 each, or a faster chip.',
+        p: 'An `LM358` has a bandwidth of about `1 MHz`. With a gain of 100, only `1,000,000 ÷ 100 = 10 kHz` is left. That is not enough for music, which goes up to about `20 kHz`. Use two stages with a gain of 10 each, or a faster chip.',
       },
       { key: 'Highest frequency = bandwidth ÷ gain.' },
-      { h: 'Three to have in the drawer' },
+      { h: 'Three common op amps' },
       {
         table: [
-          ['Type', 'Good for', 'Mind'],
+          ['Type', 'Good for', 'Watch out'],
           [
             '`LM358`',
             'Sensors, one battery. Its output goes down almost to 0 V',

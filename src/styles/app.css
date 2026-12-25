@@ -178,6 +178,32 @@ small {
 .lamp:hover {
   background: light-dark(#fff7, #fff1);
 }
+.lang {
+  display: flex;
+  border: 2px solid light-dark(#22302b66, #f5ede166);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+.lang button {
+  min-width: 44px;
+  min-height: calc(var(--target) - 4px);
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lang button:hover {
+  background: light-dark(#fff7, #fff1);
+}
+.lang button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+}
+.lang button:focus-visible {
+  outline-offset: -5px;
+  outline-color: currentColor;
+}
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -1997,8 +2023,14 @@ dialog::backdrop {
     display: flex;
     align-items: center;
   }
-  .lamp {
+  .top {
+    gap: 8px;
+  }
+  .lang {
     margin-left: auto;
+  }
+  .lang button {
+    min-height: 44px;
   }
   .lamp span {
     display: none;
@@ -2138,6 +2170,16 @@ dialog::backdrop {
   text-align: left;
   padding: 10px 12px 10px 0;
   border-bottom: 1px solid var(--line);
+}
+@media (max-width: 480px) {
+  .facts-t {
+    font-size: 0.9rem;
+    hyphens: auto;
+  }
+  .facts-t th,
+  .facts-t td {
+    padding-right: 8px;
+  }
 }
 
 /* Lesson oscilloscope and programs */

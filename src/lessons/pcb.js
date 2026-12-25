@@ -8,10 +8,10 @@ export default {
     heading: 'From idea to schematic',
     blocks: [
       {
-        p: 'A printed circuit board, or {PCB}, is no longer something for factories only. Five small boards cost about as much as a pizza. The design is the real work, and it starts with a pencil.',
+        p: 'You can order your own printed circuit board, or {PCB}. Five small boards cost about as much as a pizza. Most of the work is the design, and it starts with a pencil.',
       },
       { h: 'Write down what it must do' },
-      { p: 'Not how, only what. For the lamp of this track:' },
+      { p: 'Write what it does and leave out how. For the lamp of this track:' },
       {
         list: [
           'Two to six white LEDs, bright enough to read by',
@@ -21,9 +21,9 @@ export default {
           'Fits in a hand',
         ],
       },
-      { h: 'Draw blocks, not parts' },
+      { h: 'Draw the blocks' },
       {
-        p: 'USB socket, charger, battery, switch, LEDs. Five boxes with arrows. Next to each arrow, write the voltage and the biggest current. This picture shows mistakes that are hard to see later.',
+        p: 'Draw five boxes with arrows between them: USB socket, charger, battery, switch, LEDs. Next to each arrow, write the voltage and the biggest current. This picture shows mistakes that are hard to see later.',
       },
       { h: 'Then test each block' },
       {
@@ -35,18 +35,18 @@ export default {
         reads: [I('L1', 'First LED', 1), I('L2', 'Second LED')],
       },
       {
-        p: 'The lamp runs from a lithium cell, so test it with the voltage of the cell and not with `5 V` from USB. At `3.7 V` each LED gets about `9 mA`. A white LED takes about `3.1 V` for itself, so only `0.6 V` is left for the resistor. Now try a full cell with `4.2 V`: `16 mA`. At `3.3 V` it is only `3.5 mA`, and the light is weak. Good that we tried it here. If the light must stay the same, you need a boost converter that makes `5 V`, and bigger resistors.',
+        p: 'The lamp runs from a lithium cell, so test it with the voltage of the cell and not with `5 V` from USB. At `3.7 V` each LED gets about `9 mA`. A white LED takes about `3.1 V`, so only `0.6 V` is left for the resistor. Now try a full cell with `4.2 V`: `16 mA`. At `3.3 V` it is only `3.5 mA`, and the light is weak. If the light must stay the same, you need a boost converter that makes `5 V`, and bigger resistors.',
       },
       {
         p: 'Build every block that is new to you on a {breadboard} first. An hour there saves two weeks of waiting for a wrong board.',
       },
       { h: 'The parts list' },
       {
-        p: 'Keep a table from the start: name in the drawing, value, exact type number, shop, price. It is called a bill of materials, or BOM. Check now that you can really buy each part.',
+        p: 'Keep a table from the start: name in the drawing, value, exact type number, shop, price. It is called a bill of materials, or BOM. Check now that you can buy each part.',
       },
-      { key: 'What must it do, which blocks, tested blocks. Then draw.' },
+      { key: 'Write what it must do, choose the blocks, test them, then draw.' },
       {
-        check: 'You have a great idea with three circuits you have never used before. What is the best next step?',
+        check: 'Your idea needs three circuits you have never used before. What is the best next step?',
         answers: [
           [
             'Order a board with all three',
@@ -63,21 +63,21 @@ export default {
     heading: 'Reading a data sheet',
     blocks: [
       {
-        p: 'A {data sheet} can have 100 pages. You need about two of them. The rest is for special cases. Here is where to look.',
+        p: 'A {data sheet} can have 100 pages. You need about two of them. The rest is for special cases.',
       },
       { h: 'Page one: is it the right part?' },
       {
-        p: 'The first page is advertising, but it tells you what the part is for, the supply range and the cases it comes in.',
+        p: 'The first page is partly advertising, but it tells you what the part is for, the supply range and the cases it comes in.',
       },
-      { h: 'The table you must respect' },
+      { h: 'The limits: absolute maximum ratings' },
       {
-        p: '**Absolute maximum ratings.** Beyond these the part breaks. They are not a target. Stay well below, for example at half of the current and two thirds of the voltage.',
+        p: 'Beyond the **absolute maximum ratings** the part breaks. Stay well below, for example at half of the current and two thirds of the voltage.',
       },
-      { h: 'The table you design with' },
+      { h: 'The table to design with' },
       {
         p: '**Recommended operating conditions** and **electrical characteristics.** There are three columns: min, typ and max. Typ is what most parts do. Your circuit must also work with the worst one, so take min or max, whichever is worse for you.',
       },
-      { h: 'Five numbers for common parts' },
+      { h: 'What to look for in common parts' },
       {
         table: [
           ['Part', 'Look for'],
@@ -88,17 +88,17 @@ export default {
           ['Any part', 'Which leg is number 1'],
         ],
       },
-      { h: 'Two pictures worth gold' },
+      { h: 'Two drawings to look for' },
       {
         list: [
-          '**Typical application.** A finished circuit from the maker. Copy it. The people who made the chip know best.',
-          '**Pinout.** Check if it is drawn from the top or from the bottom. More boards have died from this than from anything else.',
+          '**Typical application.** A finished circuit from the maker of the chip. Copy it.',
+          '**Pinout.** Check if it is drawn from the top or from the bottom. Mixing them up is a very common cause of broken boards.',
         ],
       },
-      { key: 'Maximum ratings are cliffs, not goals.' },
-      { h: 'A small test' },
+      { key: 'Stay well below the maximum ratings.' },
+      { h: 'An example' },
       {
-        p: 'A MOSFET data sheet says: "Gate threshold voltage: 2 to 4 V" and "RDS(on): 0.02 Ω at VGS = 10 V". Can you use it with a `3.3 V` pin? No. At `4 V` the worst one only just starts to open, and nothing is promised below `10 V`.',
+        p: 'A MOSFET data sheet says: "Gate threshold voltage: 2 to 4 V" and "RDS(on): 0.02 Ω at VGS = 10 V". You cannot use it with a `3.3 V` pin. The worst one only starts to open at `4 V`, and the low resistance is promised only at `10 V`.',
       },
       {
         check: 'The absolute maximum supply of a chip is 6 V. You have a 6 V battery pack. Is that fine?',
@@ -108,8 +108,8 @@ export default {
             'Not quite. It is the point where damage begins, and fresh batteries give more than 6 V.',
           ],
           [
-            'No, stay below the recommended value.',
-            'Right. Look for the recommended supply, often 5.5 V, and stay inside it.',
+            'No, use the recommended supply.',
+            'Right. Look for the recommended range, which often ends at 5.5 V, and stay inside it.',
             true,
           ],
           ['Yes, if it is only for a short time.', 'Not quite. Even a short moment above the maximum can break it.'],
@@ -122,7 +122,7 @@ export default {
     heading: 'Drawing the schematic in KiCad',
     blocks: [
       {
-        p: '**KiCad** is a free program for circuit boards, and it is good enough for professionals. Download it from `kicad.org`. A board has two drawings that belong together: the {schematic} says what is joined, and the layout says where things are. We start with the first.',
+        p: '**KiCad** is a free program for circuit boards, and it is good enough for professionals. Download it from `kicad.org`. A board has two drawings that belong together: the {schematic} says what is joined, and the layout says where things are. This lesson is about the schematic.',
       },
       { h: 'The first drawing' },
       {
@@ -141,10 +141,10 @@ export default {
           'Plus at the top, ground at the bottom, signals from left to right.',
           'Draw each block on its own and give it a title.',
           'Use names (**labels**) in place of long wires. Two wires with the same name are joined.',
-          'Write notes: "2 LEDs, 10 mA each". In half a year you will thank yourself.',
+          'Write notes: "2 LEDs, 10 mA each". They help you when you open the drawing again after half a year.',
         ],
       },
-      { h: 'Things people forget' },
+      { h: 'Easy to forget' },
       {
         list: [
           'A {decoupling capacitor} for **each** chip.',
@@ -157,12 +157,12 @@ export default {
       },
       { h: 'Let the program check' },
       {
-        p: 'Run the **electrical rules check** (ERC). It finds open pins and outputs that fight each other. Do not ignore a message that you do not understand. If a pin is meant to be open, mark it with an X (press **Q**).',
+        p: 'Run the **electrical rules check** (ERC). It finds open pins and outputs that are joined to each other. Do not ignore a message that you do not understand. If a pin is meant to be open, mark it with an X (press **Q**).',
       },
       {
         p: 'A common message says that a power input is not driven. KiCad cannot know that your battery is a source. Add the symbol `PWR_FLAG` to that wire.',
       },
-      { key: 'Every mistake in the schematic becomes a mistake in copper.' },
+      { key: 'A mistake in the schematic becomes a mistake on the board.' },
       {
         check: 'Two wires far apart in your drawing both carry the label SDA. What does KiCad do?',
         answers: [
@@ -181,7 +181,7 @@ export default {
     heading: 'Footprints and choosing parts',
     blocks: [
       {
-        p: 'A symbol in the schematic has no size. Now you decide which **real** part it is. The shape of copper that the part is soldered to is called its {footprint}.',
+        p: 'A symbol in the schematic has no size. In this step you decide which **real** part it is. The shape of copper that the part is soldered to is called its {footprint}.',
       },
       { h: 'Two families' },
       {
@@ -207,7 +207,7 @@ export default {
         ],
       },
       {
-        p: 'The name comes from hundredths of an inch. Mind that the same digits also exist in millimetres, and there they mean another size.',
+        p: 'The name comes from hundredths of an inch. The same digits also exist in millimetres, and there they mean another size.',
       },
       {
         p: 'For chips look for `SOIC`, with `1.27 mm` from leg to leg. Avoid `QFN` and `BGA`, which have their contacts underneath.',
@@ -222,10 +222,10 @@ export default {
         ],
       },
       {
-        p: 'Transistors are the classic trap. Two types in the same case can have their legs in another order. Compare the symbol, the footprint and the data sheet of the exact type that you will buy.',
+        p: 'Be careful with transistors. Two types in the same case can have their legs in another order. Compare the symbol, the footprint and the data sheet of the exact type that you will buy.',
       },
-      { key: 'Choose the real part first. Then the footprint.' },
-      { p: 'And a trick that costs nothing: print the board on paper at 100 percent and put your real parts on it.' },
+      { key: 'Choose the real part first, then the footprint.' },
+      { p: 'To check the sizes, print the board on paper at 100 percent and put your real parts on it.' },
       {
         check: 'You found a USB socket at half the price that looks the same. Can you use the same footprint?',
         answers: [
@@ -248,7 +248,7 @@ export default {
     heading: 'Placing parts and drawing tracks',
     blocks: [
       {
-        p: 'Now the puzzle begins. Most of a good layout is **placing**, not drawing tracks. If the parts sit well, the tracks almost draw themselves.',
+        p: 'Most of the work in a good layout is **placing** the parts. If they are well placed, the tracks are easy to draw.',
       },
       { h: 'Placing' },
       {
@@ -273,7 +273,7 @@ export default {
       {
         p: 'Press **X** to draw a track. Press **V** while you draw, and a {via} takes you to the other side. Most of your tracks go on the front. Use the back for ground.',
       },
-      { h: 'The most useful trick: a ground area' },
+      { h: 'A ground area on the back' },
       {
         p: 'Fill the whole back with copper and connect it to `GND`. Every part gets its ground through a short via, currents find a short way back, and the board picks up less {noise}. Try not to cut this area into pieces with long tracks.',
       },
@@ -289,7 +289,7 @@ export default {
       },
       { h: 'Check it' },
       {
-        p: 'Set the limits of your board factory in the board setup. `0.2 mm` for tracks and gaps works almost everywhere. Run the **design rules check** (DRC) until there are no errors and no missing connections. Then look at it in 3D (Alt + 3). It is fun, and it shows parts that hit each other.',
+        p: 'Set the limits of your board factory in the board setup. `0.2 mm` for tracks and gaps works almost everywhere. Run the **design rules check** (DRC) until there are no errors and no missing connections. Then look at it in 3D (Alt + 3). It shows parts that hit each other.',
       },
       { p: 'Last, write text on the board: name, version, date, plus and minus, and what each socket is for.' },
       {
@@ -310,16 +310,16 @@ export default {
     heading: 'Ordering the board',
     blocks: [
       {
-        p: 'You export a few files, upload them on the page of a board factory and pay. One or two weeks later a small parcel arrives. Before you click, take one more evening to check.',
+        p: 'You export a few files, upload them on the page of a board factory and pay. One or two weeks later a small parcel arrives. Before you order, take one more evening to check.',
       },
-      { h: 'The last look' },
+      { h: 'The last check' },
       {
         steps: [
           'ERC and DRC show no errors.',
           'Print it at 100 percent. Put the real sockets, switches and chips on the paper.',
           'Follow each supply line with your finger, from the socket to every chip.',
           'Check every diode, LED, transistor and electrolytic capacitor once more: is the direction right?',
-          'Sleep on it, and look again tomorrow. Even better, let another person look.',
+          'Look again the next day. Even better, let another person look.',
         ],
       },
       { h: 'Export' },
@@ -344,7 +344,7 @@ export default {
         ],
       },
       {
-        p: 'Order the parts at the same time, and some spare ones. Small resistors love to jump away. If you ordered from another country, taxes can come on top.',
+        p: 'Order the parts at the same time, and some spare ones. Small resistors are easy to lose. If you ordered from another country, taxes can come on top.',
       },
       {
         p: 'Many factories also place the parts for you. That is worth it for tiny ones. You then need two more files, the parts list and the positions, and you must check the direction of each part in their preview.',
@@ -369,7 +369,7 @@ export default {
     heading: 'Assembly and first power-on',
     blocks: [
       {
-        p: 'Your boards are here. Resist the wish to solder everything and plug it in. If you go step by step, a mistake costs you a minute and not a board.',
+        p: 'When your boards arrive, do not solder everything at once and plug it in. If you go step by step, a mistake costs you a minute and not a board.',
       },
       { h: 'Before you solder' },
       {
@@ -404,11 +404,11 @@ export default {
       },
       { h: 'When it does not work' },
       {
-        p: 'That is normal. Almost no first version is perfect. Use the method from the repair track: power first, then the middle. Look at your solder joints with the camera of your phone, most faults are there. You can cut a wrong track with a sharp knife and replace it with a thin wire.',
+        p: 'Almost every first version has a mistake. Use the method from the repair track: power first, then the middle. Look at your solder joints with the camera of your phone, because most faults are there. You can cut a wrong track with a sharp knife and replace it with a thin wire.',
       },
       { key: 'Supply first. Current limit on. One block at a time.' },
       {
-        p: 'Write every mistake down, right in the schematic. Then version 2 is quick. And show your board to somebody: you made it, from an idea to a thing in your hand.',
+        p: 'Write every mistake down in the schematic. Then version 2 is quick.',
       },
       {
         check: 'At first power-on, the supply goes straight to its limit of 100 mA and shows almost 0 V. What now?',

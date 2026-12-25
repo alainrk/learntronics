@@ -1,3 +1,5 @@
+import { tx } from './i18n.js'
+
 /* Circuit simulator. Modified nodal analysis with Newton steps for the parts that bend
    (LED, diode, transistors, op amp) and backward Euler in time for capacitors and inductors.
    Plain numbers in, plain numbers out. No drawing here. */
@@ -534,49 +536,66 @@ function solve(A, N) {
 function health(p, q) {
   const mA = Math.round(q.i * 1000)
   if (q.sup < MINSUP[p.type])
-    return `This ${p.type === 'timer' ? '555' : p.type === 'opamp' ? 'op amp' : 'chip'} has no power. Connect its supply + leg to the plus of a battery and its supply − leg to the minus.`
+    return tx(
+      'This chip has no power. Connect its supply + leg to the plus of a battery and its supply − leg to the minus.',
+    )
   switch (p.type) {
     case 'led':
-      if (q.i > 0.03) return `This LED is getting ${mA} mA. A real one would burn out. Add more resistance.`
+      if (q.i > 0.03) return tx('This LED is getting %1 mA. A real one would burn out. Add more resistance.', mA)
       break
     case 'resistor':
       if (q.p > 0.25)
-        return `This resistor is getting ${q.p.toFixed(2)} W. It is made for 0.25 W, so it would get very hot. Use a bigger resistance.`
+        return tx(
+          'This resistor is getting %1 W. It is made for 0.25 W, so it would get very hot. Use a bigger resistance.',
+          q.p.toFixed(2),
+        )
       break
     case 'battery':
       if (q.i > 1)
-        return `Short circuit. The battery is pushing ${q.i.toFixed(q.i < 10 ? 1 : 0)} A through almost no resistance. A real battery would get dangerously hot. Add resistance to the loop.`
+        return tx(
+          'Short circuit. The battery is pushing %1 A through almost no resistance. A real battery would get dangerously hot. Add resistance to the loop.',
+          q.i.toFixed(q.i < 10 ? 1 : 0),
+        )
       break
     case 'diode':
-      if (q.i > 1) return `This diode is getting ${q.i.toFixed(1)} A. It is made for 1 A. Add more resistance.`
+      if (q.i > 1) return tx('This diode is getting %1 A. It is made for 1 A. Add more resistance.', q.i.toFixed(1))
       break
     case 'zener':
       if (q.p > 0.5)
-        return `This Zener diode is getting ${q.p.toFixed(1)} W. It is made for 0.5 W. Use a bigger resistor before it.`
+        return tx(
+          'This Zener diode is getting %1 W. It is made for 0.5 W. Use a bigger resistor before it.',
+          q.p.toFixed(1),
+        )
       break
     case 'pin':
       if (q.i > 0.02)
-        return `This pin is giving ${mA} mA. A pin is made for 20 mA, and more can break the board. Add resistance, or use a transistor.`
+        return tx(
+          'This pin is giving %1 mA. A pin is made for 20 mA, and more can break the board. Add resistance, or use a transistor.',
+          mA,
+        )
       break
     case 'gate':
     case 'dff':
-      if (q.i > 0.025) return `This chip is giving ${mA} mA. It is made for 25 mA at most. Add more resistance.`
+      if (q.i > 0.025) return tx('This chip is giving %1 mA. It is made for 25 mA at most. Add more resistance.', mA)
       break
     case 'timer':
-      if (q.i > 0.2) return `This 555 is handling ${mA} mA. It is made for 200 mA. Add more resistance.`
+      if (q.i > 0.2) return tx('This 555 is handling %1 mA. It is made for 200 mA. Add more resistance.', mA)
       break
     case 'npn':
     case 'pnp':
       if (q.p > 0.5)
-        return `This transistor is getting ${q.p.toFixed(1)} W. It is made for 0.5 W, so it would overheat.`
+        return tx('This transistor is getting %1 W. It is made for 0.5 W, so it would overheat.', q.p.toFixed(1))
       break
     case 'ecap':
       if (q.v < -0.8)
-        return 'This capacitor is the wrong way round. A real one can burst. Turn it so + faces the higher voltage.'
+        return tx('This capacitor is the wrong way round. A real one can burst. Turn it so + faces the higher voltage.')
       break
     case 'pot':
       if (q.p > 0.25)
-        return `This potentiometer is getting ${q.p.toFixed(2)} W. It is made for 0.25 W. Add a resistor in series.`
+        return tx(
+          'This potentiometer is getting %1 W. It is made for 0.25 W. Add a resistor in series.',
+          q.p.toFixed(2),
+        )
       break
   }
   return ''

@@ -1,4 +1,5 @@
 import { colourWires } from '../board.js'
+import { txAll } from '../i18n.js'
 import { CIR, FUZZ, OHM } from '../content.js'
 import { W, ladder } from '../layout.js'
 
@@ -167,7 +168,7 @@ const LOAD = {
  * Circuits used in lessons. `label` describes the circuit to screen readers.
  * `power` is the switch that gets an on/off control. `box` is the visible area.
  */
-export const CIRCUITS = {
+export const CIRCUITS = txAll({
   /* Battery, switch, resistor and LED on a breadboard */
   board: {
     label: '9 volt battery, switch, resistor and red LED in one loop',
@@ -414,6 +415,6 @@ export const CIRCUITS = {
 
   /* PCB */
   lamp: { label: 'Lamp board: two white LEDs, each with its own resistor', doc: CIR.lamp, power: 'S1' },
-}
+})
 for (const c of Object.values(CIRCUITS))
   if (!c.doc.bench && c.doc.wires.every((w) => !w.col)) colourWires((c.doc = structuredClone(c.doc)))

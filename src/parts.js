@@ -1,3 +1,4 @@
+import { txAll } from './i18n.js'
 import { fmt } from './sim.js'
 
 /* Part drawings. Every part sits on a 20 px grid with its centre at 0,0.
@@ -108,7 +109,7 @@ const PIN = {
   ],
   ground: [[0, 0]],
 }
-const PINNAME = {
+const PINNAME = txAll({
   battery: ['+', '−'],
   led: ['anode (long leg)', 'cathode (short leg)'],
   diode: ['anode', 'cathode (stripe)'],
@@ -125,7 +126,7 @@ const PINNAME = {
   pin: ['pin', 'GND'],
   source: ['signal', 'return'],
   ground: ['ground'],
-}
+})
 /* Box used for selecting and hit testing: x,y,w,h */
 const BOX = {
   battery: [-44, -20, 88, 84],
@@ -196,7 +197,7 @@ const BAND = [
   '#8b8d8e',
   '#f7f5ee',
 ]
-const BANDNAME = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white']
+const BANDNAME = txAll(['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'])
 /* 4700 -> [4,7,2] : two digits and how many zeros */
 function bands(v) {
   if (!(v > 0)) return [0, 0, 0]
@@ -620,7 +621,7 @@ const DEFAULTS = {
   dff: {},
   pin: { value: 5 },
 }
-const PARTNAME = {
+const PARTNAME = txAll({
   battery: 'Battery',
   resistor: 'Resistor',
   led: 'LED',
@@ -643,7 +644,7 @@ const PARTNAME = {
   timer: '555 timer',
   dff: 'Flip-flop',
   pin: 'Microcontroller pin',
-}
+})
 
 /* Gradients shared by every drawing on the page */
 function sharedDefs() {

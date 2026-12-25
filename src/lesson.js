@@ -7,6 +7,7 @@ import { CIRCUITS } from './lessons/circuits.js'
 import { bounds } from './pages.js'
 import { Sketch } from './sketch.js'
 import { waves } from './waves.js'
+import { tx } from './i18n.js'
 
 /* The lesson page. It turns the blocks in src/lessons into the designed screen. */
 
@@ -71,17 +72,17 @@ const BLOCKS = {
     el(
       `<p class="pencil"><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M42 4C28 2 14 8 4 18M4 18l2-9M4 18l9-3"/></svg>${b.pencil}</p>`,
     ),
-  key: (b) => el(`<div class="key wide"><h2>Key idea</h2><p>${b.key}</p></div>`),
+  key: (b) => el(`<div class="key wide"><h2>${tx('Key idea')}</h2><p>${b.key}</p></div>`),
   careful: (b) =>
     el(
-      `<section class="careful wide" aria-label="Careful">${icon('warn')}<div><h2>Careful</h2><p>${rich(b.careful)}</p></div></section>`,
+      `<section class="careful wide" aria-label="${tx('Careful')}">${icon('warn')}<div><h2>${tx('Careful')}</h2><p>${rich(b.careful)}</p></div></section>`,
     ),
   live(b, page) {
     const c = CIRCUITS[b.live],
       watchers = (page.watchers = [])
     let scope
     const box = liveCircuit({
-      title: 'Live circuit',
+      title: tx('Live circuit'),
       label: c.label,
       doc: c.doc,
       box: c.box || bounds(c.doc),
@@ -118,10 +119,13 @@ const BLOCKS = {
       { part, min, max, top } = b.goal,
       show = b.goal.show || 'amps',
       unit = { amps: 'mA', volts: 'V' }[show],
-      what = { amps: 'current', volts: 'voltage' }[show],
+      off = {
+        amps: { hi: tx('Not yet: too much current'), lo: tx('Not yet: too little current') },
+        volts: { hi: tx('Not yet: too much voltage'), lo: tx('Not yet: too little voltage') },
+      }[show],
       now = (x) => (show === 'amps' ? x.q[part].i * 1000 : Math.abs(x.q[part].v)),
       pc = (x) => Math.min(100, (x / top) * 100) + '%',
-      e = titled('Challenge'),
+      e = titled(tx('Challenge')),
       body = $('.block-b', e),
       st = el('<span class="state" role="status"></span>')
     $('.block-h', e).append(st)
@@ -140,7 +144,7 @@ const BLOCKS = {
     const hand = $('.hand', body)
     let was = null
     const box = liveCircuit({
-      title: 'Your circuit',
+      title: tx('Your circuit'),
       label: c.label,
       doc,
       box: c.box || bounds(c.doc),
@@ -156,8 +160,7 @@ const BLOCKS = {
         if (k === was) return
         was = k
         st.className = 'state' + (k === 'ok' ? ' ok' : '')
-        st.innerHTML =
-          k === 'ok' ? icon('check') + 'Solved' : 'Not yet: ' + (k === 'hi' ? 'too much ' : 'too little ') + what
+        st.innerHTML = k === 'ok' ? icon('check') + tx('Solved') : off[k]
       },
     })
     body.append(box)
@@ -167,18 +170,18 @@ const BLOCKS = {
   /* A program to read, not to run */
   show: (b) =>
     el(
-      `<pre class="code wide" tabindex="0" aria-label="${esc(b.name || 'Program')}"><code>${esc(b.show)}</code></pre>`,
+      `<pre class="code wide" tabindex="0" aria-label="${esc(b.name || tx('Program'))}"><code>${esc(b.show)}</code></pre>`,
     ),
   /* A program that runs, with a circuit on its pins. `task` and `answer` make it an exercise. */
   code(b) {
     const c = CIRCUITS[b.circuit],
-      e = titled(b.task ? 'Change the program' : 'Program'),
+      e = titled(b.task ? tx('Change the program') : tx('Program')),
       body = $('.block-b', e),
       id = 'code' + Math.random().toString(36).slice(2, 9)
     if (b.task) body.append(el(`<p class="goal">${b.task}</p>`))
     body.append(
       el(
-        `<div class="editor"><label for="${id}">Your program</label><textarea class="code" id="${id}" rows="${Math.max(b.code.split('\n').length, (b.answer || '').split('\n').length) + 1}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea><div class="acts"><button class="btn main" type="button" data-a="run"></button><button class="btn" type="button" data-a="reset">Start code again</button>${b.answer ? '<button class="btn" type="button" data-a="answer">Show one answer</button>' : ''}</div><div role="status" class="code-m"></div></div>`,
+        `<div class="editor"><label for="${id}">${tx('Your program')}</label><textarea class="code" id="${id}" rows="${Math.max(b.code.split('\n').length, (b.answer || '').split('\n').length) + 1}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea><div class="acts"><button class="btn main" type="button" data-a="run"></button><button class="btn" type="button" data-a="reset">${tx('Start code again')}</button>${b.answer ? `<button class="btn" type="button" data-a="answer">${tx('Show one answer')}</button>` : ''}</div><div role="status" class="code-m"></div></div>`,
       ),
     )
     const area = $('textarea', body),
@@ -189,7 +192,7 @@ const BLOCKS = {
       last = 0,
       text = ''
     const box = liveCircuit({
-      title: 'Your circuit',
+      title: tx('Your circuit'),
       label: c.label,
       doc: c.doc,
       box: c.box || bounds(c.doc),
@@ -217,7 +220,7 @@ const BLOCKS = {
     let out
     if (b.serial) {
       const m = el(
-        '<section class="serial" aria-label="Serial monitor"><h3>Serial monitor</h3><pre class="code" tabindex="0"></pre></section>',
+        `<section class="serial" aria-label="${tx('Serial monitor')}"><h3>${tx('Serial monitor')}</h3><pre class="code" tabindex="0"></pre></section>`,
       )
       out = $('pre', m)
       box.append(m)
@@ -236,7 +239,7 @@ const BLOCKS = {
       print: (t) => (text = (text + t).split('\n').slice(-60).join('\n')),
     }
     const say = (t) => (msg.innerHTML = t ? `<div class="msg warn">${icon('warn')}<div>${esc(t)}</div></div>` : ''),
-      label = () => (go.innerHTML = sketch ? icon('pause') + 'Stop' : icon('play') + 'Run')
+      label = () => (go.innerHTML = sketch ? icon('pause') + tx('Stop') : icon('play') + tx('Run'))
     const stop = () => {
       sketch = null
       idle()
@@ -270,7 +273,7 @@ const BLOCKS = {
   },
   /* answers: [text, reason, true for the right one] */
   check(b) {
-    const e = titled('Quick check'),
+    const e = titled(tx('Quick check')),
       body = $('.block-b', e),
       name = 'qc' + Math.random().toString(36).slice(2, 9)
     body.append(
@@ -291,7 +294,7 @@ const BLOCKS = {
   },
   build: (b) =>
     el(
-      `<details class="block build wide"><summary><div><h2>Build it for real</h2><small>${b.build}</small></div>${icon('down')}</summary><div class="block-b"><div class="two"><div><h3>You need</h3><ul class="plist">${b.parts.map(([t, p, x]) => `<li>${t === 'breadboard' ? BREADBOARD : t ? partSvg({ type: t, ...p }, 'bench', 64) : '<span></span>'}<span>${x}</span></li>`).join('')}</ul></div><div><h3>Steps</h3><ol class="steps">${b.steps.map((x) => `<li>${x}</li>`).join('')}</ol></div></div></div></details>`,
+      `<details class="block build wide"><summary><div><h2>${tx('Build it for real')}</h2><small>${b.build}</small></div>${icon('down')}</summary><div class="block-b"><div class="two"><div><h3>${tx('You need')}</h3><ul class="plist">${b.parts.map(([t, p, x]) => `<li>${t === 'breadboard' ? BREADBOARD : t ? partSvg({ type: t, ...p }, 'bench', 64) : '<span></span>'}<span>${x}</span></li>`).join('')}</ul></div><div><h3>${tx('Steps')}</h3><ol class="steps">${b.steps.map((x) => `<li>${x}</li>`).join('')}</ol></div></div></div></details>`,
     ),
 }
 const BREADBOARD =
@@ -302,8 +305,7 @@ const kindOf = (block) => Object.keys(block).find((k) => Object.hasOwn(BLOCKS, k
 function lessonPage(main, slug) {
   const at = placeOf(slug || MODKEY(...(nextLesson() || [1, 1])))
   if (!at) {
-    main.innerHTML =
-      '<div class="wrap"><div class="sheet"><h1>There is no lesson here</h1><p>The link may be old.</p><p><a class="btn main" href="#home">Go to the course</a></p></div></div>'
+    main.innerHTML = `<div class="wrap"><div class="sheet"><h1>${tx('There is no lesson here')}</h1><p>${tx('The link may be old.')}</p><p><a class="btn main" href="#home">${tx('Go to the course')}</a></p></div></div>`
     return
   }
   const [m, l] = at,
@@ -319,14 +321,16 @@ function lessonPage(main, slug) {
     `<div class="cabinet"><p>${moduleName(m)}${m <= CORE ? '<br>' + M[0] : ''}</p><ol>${M[2]
       .map((t, i) => {
         const s = lessonState(m, i + 1)
-        return `<li><a href="${lessonLink(m, i + 1)}" ${i + 1 === l ? 'aria-current="page"' : ''}>${dot(s)}<span>${t}<small>${i + 1 === l && s !== 'done' ? 'You are here' : STATE[s]}</small></span></a></li>`
+        return `<li><a href="${lessonLink(m, i + 1)}" ${i + 1 === l ? 'aria-current="page"' : ''}>${dot(s)}<span>${t}<small>${i + 1 === l && s !== 'done' ? tx('You are here') : STATE[s]}</small></span></a></li>`
       })
       .join('')}</ol></div>`
-  main.innerHTML = `<div class="lesson"><aside class="side" aria-label="Lessons in this module"><details ${innerWidth > 960 ? 'open' : ''}><summary>${dot('now')}Lesson ${l} of ${n}: all lessons${icon('down')}</summary><div id="list">${list()}</div></details></aside><article class="sheet" id="sheet"></article></div>`
+  main.innerHTML = `<div class="lesson"><aside class="side" aria-label="${tx('Lessons in this module')}"><details ${innerWidth > 960 ? 'open' : ''}><summary>${dot('now')}${tx('Lesson %1 of %2: all lessons', l, n)}${icon('down')}</summary><div id="list">${list()}</div></details></aside><article class="sheet" id="sheet"></article></div>`
   const S = $('#sheet'),
     page = { watchers: [] }
   S.append(
-    el(`<p class="crumb">${moduleName(m)}, lesson ${l} of ${n}.${L ? ` About ${L.minutes} minutes.` : ''}</p>`),
+    el(
+      `<p class="crumb">${moduleName(m)}, ${tx('lesson %1 of %2', l, n)}.${L ? ' ' + tx('About %1 minutes.', L.minutes) : ''}</p>`,
+    ),
     el(`<h1>${L?.heading || T(at)}</h1>`),
   )
   if (L) for (const b of L.blocks) S.append(BLOCKS[kindOf(b)](b, page))
@@ -334,20 +338,20 @@ function lessonPage(main, slug) {
     const go = nextLesson()
     S.append(
       el(
-        `<div class="empty-box wide"><h2 style="font-size:var(--text-xl);color:var(--ink);margin-bottom:8px">This lesson is still being written</h2><p>You can carry on with another lesson, or try the idea yourself in the sandbox. Nothing is lost if you skip ahead.</p><p style="display:flex;gap:10px;flex-wrap:wrap">${go ? `<a class="btn main" href="${lessonLink(...go)}">Open "${T(go)}"</a>` : ''}<a class="btn" href="#sandbox">Open the sandbox</a></p></div>`,
+        `<div class="empty-box wide"><h2 style="font-size:var(--text-xl);color:var(--ink);margin-bottom:8px">${tx('This lesson is still being written')}</h2><p>${tx('You can open another lesson, or try the idea in the sandbox.')}</p><p style="display:flex;gap:10px;flex-wrap:wrap">${go ? `<a class="btn main" href="${lessonLink(...go)}">${tx('Open “%1”', T(go))}</a>` : ''}<a class="btn" href="#sandbox">${tx('Open the sandbox')}</a></p></div>`,
       ),
     )
   }
   S.append(
     el(
-      `<div class="ends wide">${prev ? `<a class="btn" href="${lessonLink(...prev)}">${icon('back')}<span>Previous<b>${T(prev)}</b></span></a>` : '<span></span>'}${L ? '<button class="btn main big" id="done" type="button"></button>' : ''}${next ? `<a class="btn" href="${lessonLink(...next)}"><span>Next<b>${T(next)}</b></span>${icon('arrow')}</a>` : '<span></span>'}</div>`,
+      `<div class="ends wide">${prev ? `<a class="btn" href="${lessonLink(...prev)}">${icon('back')}<span>${tx('Previous')}<b>${T(prev)}</b></span></a>` : '<span></span>'}${L ? '<button class="btn main big" id="done" type="button"></button>' : ''}${next ? `<a class="btn" href="${lessonLink(...next)}"><span>${tx('Next')}<b>${T(next)}</b></span>${icon('arrow')}</a>` : '<span></span>'}</div>`,
     ),
   )
   const btn = $('#done')
   if (!btn) return
   const paint = () => {
     const d = isDone(m, l)
-    btn.innerHTML = d ? icon('check') + 'Done' : 'Mark as done'
+    btn.innerHTML = d ? icon('check') + tx('Done') : tx('Mark as done')
     btn.setAttribute('aria-pressed', d)
     btn.classList.toggle('main', !d)
     $('#list').innerHTML = list()
@@ -361,9 +365,9 @@ function lessonPage(main, slug) {
     toast(
       ok
         ? isDone(m, l)
-          ? 'Saved. This lesson is done.'
-          : 'Saved. Marked as not done.'
-        : 'This browser does not let us save, so your progress will be gone when you close the page.',
+          ? tx('Saved. This lesson is done.')
+          : tx('Saved. Marked as not done.')
+        : tx('This browser does not let us save, so your progress will be gone when you close the page.'),
     )
   }
 }

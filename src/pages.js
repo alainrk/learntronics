@@ -23,11 +23,12 @@ import { LESSONS } from './lessons/index.js'
 import { BANDNAME, DEFAULTS, PARTNAME, PIN, bands, bench, capCode, icon, partSvg, symWrap, symbol } from './parts.js'
 import { fmt } from './sim.js'
 import { LOGO, appIcon } from './logo.js'
+import { lang, many, tx } from './i18n.js'
 
 /* Home, parts, projects, glossary, first visit, design system */
 const lvl = (n) =>
   `<span class="lvl" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`
-const DIFF = ['', 'Easy', 'Medium', 'Hard']
+const DIFF = ['', tx('Easy'), tx('Moderate'), tx('Hard')]
 const bounds = (d) => {
   const X = d.parts.flatMap((p) => [p.x - 66, p.x + 66]),
     Y = d.parts.flatMap((p) => [p.y - 54, p.y + 56])
@@ -68,13 +69,13 @@ function homePage(main) {
     NL = NM[2],
     done = NL.filter((_, i) => isDone(nm, i + 1)).length
   const lead = !nx
-      ? 'You have done every lesson that is ready'
+      ? tx('You have done every lesson')
       : started()
-        ? 'Continue where you left off'
-        : 'Start here',
-    go = !nx ? 'Read it again' : started() ? 'Continue the lesson' : 'Start the lesson'
-  main.innerHTML = `<div class="wrap"><section class="go" aria-labelledby="go-t"><div class="go-t"><p>${lead}</p><h1 id="go-t">${NL[nl - 1]}</h1><p>${nm <= CORE ? `Module ${nm}, ${NM[0]}` : moduleName(nm)}.<br>Lesson ${nl} of ${NL.length}, about ${LESSONS[MODKEY(nm, nl)].minutes} minutes.</p><div class="steps8" role="img" aria-label="${done} of ${NL.length} lessons done">${NL.map((_, i) => `<i class="${isDone(nm, i + 1) ? 'done' : i + 1 === nl && started() ? 'now' : ''}"></i>`).join('')}</div><p class="small">${done} of ${NL.length} lessons done</p><p class="cta"><a class="btn main big" href="${lessonLink(nm, nl)}">${go} ${icon('arrow')}</a><a class="btn" href="#sandbox">Open the sandbox</a></p></div><div class="go-pic" id="hero"></div></section>
-  <h2 class="on-desk">Your path</h2><p class="on-desk">Start on the left and go in order. Nothing is locked, so you can open any drawer you like.</p>
+        ? tx('Continue where you left off')
+        : tx('Start here'),
+    go = !nx ? tx('Read it again') : started() ? tx('Continue the lesson') : tx('Start the lesson')
+  main.innerHTML = `<div class="wrap"><section class="go" aria-labelledby="go-t"><div class="go-t"><p>${lead}</p><h1 id="go-t">${NL[nl - 1]}</h1><p>${nm <= CORE ? `${moduleName(nm)}, ${NM[0]}` : moduleName(nm)}.<br>${tx('Lesson %1 of %2, about %3 minutes.', nl, NL.length, LESSONS[MODKEY(nm, nl)].minutes)}</p><div class="steps8" role="img" aria-label="${tx('%1 of %2 lessons done', done, NL.length)}">${NL.map((_, i) => `<i class="${isDone(nm, i + 1) ? 'done' : i + 1 === nl && started() ? 'now' : ''}"></i>`).join('')}</div><p class="small">${tx('%1 of %2 lessons done', done, NL.length)}</p><p class="cta"><a class="btn main big" href="${lessonLink(nm, nl)}">${go} ${icon('arrow')}</a><a class="btn" href="#sandbox">${tx('Open the sandbox')}</a></p></div><div class="go-pic" id="hero"></div></section>
+  <h2 class="on-desk">${tx('Your path')}</h2><p class="on-desk">${tx('Start on the left and go in order. Every lesson is open, so you can also skip ahead.')}</p>
   <ol class="path" id="path">${MODULES.slice(0, CORE)
     .map((m, i) => {
       const s = moduleState(i + 1)
@@ -94,7 +95,7 @@ function homePage(main) {
       return `<path d="${d}" stroke="#0005" stroke-width="10"/><path d="${d}" stroke="var(--jump-${c})" stroke-width="7"/>`
     })
     .join('')}</svg>
-  <h2 class="on-desk tr-h">Then pick a track, in any order</h2>
+  <h2 class="on-desk tr-h">${tx('Then pick a track, in any order')}</h2>
   <ol class="tracks" id="tracks">${TRACKS.map((k, i) => [k[0], k[1], moduleState(CORE + i + 1), k[2]])
     .map(
       (k, i) =>
@@ -105,7 +106,7 @@ function homePage(main) {
     b = new Board($('#hero'), doc, {
       view: 'bench',
       box: [64, 16, 432, 372],
-      label: 'A battery, a switch, a resistor and an LED. Click the switch.',
+      label: tx('A battery, a switch, a resistor and an LED. Click the switch.'),
     })
   b.svg.classList.add('on-bb')
   /* the open drawer */
@@ -127,7 +128,7 @@ function homePage(main) {
     btn.setAttribute('aria-expanded', 'true')
     const L = M ? m[2] : m[3],
       pr = !M && m[4]
-    panel.innerHTML = `<div class="open-in"><div><h3>${M ? `Module ${i + 1}: ` : ''}${m[0]}</h3><p>${m[1]}</p>${moduleState(at) === 'soon' ? '<p class="small">We are still writing this part. You can see what is planned.</p>' : ''}${pr ? `<a class="btn" href="#project-${pr}">See the project: ${PROJECTS[pr].name}</a>` : ''}</div><ol>${L.map(
+    panel.innerHTML = `<div class="open-in"><div><h3>${M ? tx('Module %1', i + 1) + ': ' : ''}${m[0]}</h3><p>${m[1]}</p>${moduleState(at) === 'soon' ? `<p class="small">${tx('We are still writing this part. You can see what is planned.')}</p>` : ''}${pr ? `<a class="btn" href="#project-${pr}">${tx('See the project: %1', PROJECTS[pr].name)}</a>` : ''}</div><ol>${L.map(
       (t, l) => {
         const s = lessonState(at, l + 1)
         return `<li><a href="${lessonLink(at, l + 1)}">${dot(s)}<span>${t}<small>${STATE[s]}</small></span></a></li>`
@@ -144,7 +145,7 @@ function homePage(main) {
 
 /* Parts wall -------------------------------------------------------------- */
 function partsPage(main) {
-  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>Parts</h1><p>Open a drawer to see what a part does, how to read it and how it breaks.</p></div><div class="find"><label for="pf">Find a part</label><input class="field" id="pf" type="search" autocomplete="off" placeholder="Try “light” or “103”"></div></div><div id="wall"></div></div>`
+  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>${tx('Parts')}</h1><p>${tx('Open a drawer to see what a part does, how to read it and how it breaks.')}</p></div><div class="find"><label for="pf">${tx('Find a part')}</label><input class="field" id="pf" type="search" autocomplete="off" placeholder="${tx('Try “light” or “103”')}"></div></div><div id="wall"></div></div>`
   const draw = () => {
     const q = $('#pf').value.trim().toLowerCase(),
       hit = (t) => !q || (PARTNAME[t] + PARTS[t].line + PARTS[t].does + PARTS[t].marks).toLowerCase().includes(q)
@@ -157,7 +158,7 @@ function partsPage(main) {
       .join('')
     $('#wall').innerHTML =
       h ||
-      `<div class="sheet"><h2 style="margin:0">No drawer for “${esc(q)}”</h2><p>Check the spelling, or try what the part does, such as “light” or “store”.</p><button class="btn" type="button" id="clr">Show all parts</button></div>`
+      `<div class="sheet"><h2 style="margin:0">${tx('No part matches “%1”', esc(q))}</h2><p>${tx('Check the spelling, or try what the part does, such as “light” or “store”.')}</p><button class="btn" type="button" id="clr">${tx('Show all parts')}</button></div>`
     const c = $('#clr')
     if (c)
       c.onclick = () => {
@@ -171,7 +172,7 @@ function partsPage(main) {
 }
 /* Remove a page's note only after a person who knows electronics has checked it */
 const unchecked = (text) =>
-  `<div class="msg warn unchecked">${icon('warn')}<div><b>Not checked yet, simulator only.</b> ${text}</div></div>`
+  `<div class="msg warn unchecked">${icon('warn')}<div><b>${tx('Not checked yet, simulator only.')}</b> ${text}</div></div>`
 function partPage(main, t) {
   if (!PARTS[t]) return partsPage(main)
   const P = PARTS[t],
@@ -184,23 +185,25 @@ function partPage(main, t) {
       a = v === 'bench' ? bench(p) : symbol(p),
       cy = t === 'battery' && v === 'bench' ? 20 : t === 'led' && v === 'bench' ? -14 : t === 'ground' ? 14 : 0,
       bg = v === 'bench'
-    return `<figure class="big ${v}"><svg viewBox="-80 ${cy - 60} 160 120" role="img" aria-label="${PARTNAME[t]}, ${bg ? 'real look' : 'schematic symbol'}"><defs><pattern id="gg${v}" width="20" height="20" patternUnits="userSpaceOnUse">${bg ? '<path class="mg" d="M0 0H20M0 0V20"/>' : '<circle class="sg" r="1.3"/><circle class="sg" r="1.3" cx="20"/><circle class="sg" r="1.3" cy="20"/><circle class="sg" r="1.3" cx="20" cy="20"/>'}</pattern></defs><rect x="-300" y="-300" width="600" height="600" fill="${bg ? 'var(--mat)' : 'var(--surface)'}"/><rect x="-300" y="-300" width="600" height="600" fill="url(#gg${v})"/>${bg ? a.u + a.o : symWrap(a.u + a.o)}</svg><figcaption>${bg ? 'What it looks like' : 'How it is drawn'}</figcaption></figure>`
+    return `<figure class="big ${v}"><svg viewBox="-80 ${cy - 60} 160 120" role="img" aria-label="${PARTNAME[t]}, ${bg ? tx('real look') : tx('schematic symbol')}"><defs><pattern id="gg${v}" width="20" height="20" patternUnits="userSpaceOnUse">${bg ? '<path class="mg" d="M0 0H20M0 0V20"/>' : '<circle class="sg" r="1.3"/><circle class="sg" r="1.3" cx="20"/><circle class="sg" r="1.3" cy="20"/><circle class="sg" r="1.3" cx="20" cy="20"/>'}</pattern></defs><rect x="-300" y="-300" width="600" height="600" fill="${bg ? 'var(--mat)' : 'var(--surface)'}"/><rect x="-300" y="-300" width="600" height="600" fill="url(#gg${v})"/>${bg ? a.u + a.o : symWrap(a.u + a.o)}</svg><figcaption>${bg ? tx('What it looks like') : tx('How it is drawn')}</figcaption></figure>`
   }
-  main.innerHTML = `<div class="wrap"><p class="on-desk"><a class="back" href="#parts">${icon('back')}All parts</a></p><article class="sheet part-page"><header><h1>${PARTNAME[t]}</h1><p>${P.line}</p></header>${unchecked('Nobody who knows electronics has reviewed this page. Check the data sheet before you use a real part.')}<div class="figs">${big('bench')}${big('schematic')}</div>
-  <div class="cols"><div><section><h2>What it does</h2><p>${P.does}</p></section><section><h2>How it fails</h2><p>${P.fails}</p></section></div><div><section><h2>How to read its markings</h2><p>${P.marks}</p><div id="mark"></div></section><section><h2>Typical values</h2><dl class="vals">${P.vals.map((v) => `<div><dt class="val">${v[0]}</dt><dd>${v[1]}</dd></div>`).join('')}</dl></section></div></div>
-  <section><h2>Try it</h2><p>${P.live.tip}</p><div id="try"></div><p style="margin-top:16px"><a class="btn main" href="#sandbox-${t}">Try it in the sandbox ${icon('arrow')}</a></p></section>
+  main.innerHTML = `<div class="wrap"><p class="on-desk"><a class="back" href="#parts">${icon('back')}${tx('All parts')}</a></p><article class="sheet part-page"><header><h1>${PARTNAME[t]}</h1><p>${P.line}</p></header>${unchecked(tx('No electronics expert has reviewed this page. Check the data sheet before you use a real part.'))}<div class="figs">${big('bench')}${big('schematic')}</div>
+  <div class="cols"><div><section><h2>${tx('What it does')}</h2><p>${P.does}</p></section><section><h2>${tx('How it fails')}</h2><p>${P.fails}</p></section></div><div><section><h2>${tx('How to read its markings')}</h2><p>${P.marks}</p><div id="mark"></div></section><section><h2>${tx('Typical values')}</h2><dl class="vals">${P.vals.map((v) => `<div><dt class="val">${v[0]}</dt><dd>${v[1]}</dd></div>`).join('')}</dl></section></div></div>
+  <section><h2>${tx('Try it')}</h2><p>${P.live.tip}</p><div id="try"></div><p style="margin-top:16px"><a class="btn main" href="#sandbox-${t}">${tx('Try it in the sandbox')} ${icon('arrow')}</a></p></section>
   <div class="ends"><a class="btn" href="#part-${pv}">${icon('back')}${PARTNAME[pv]}</a><a class="btn" href="#part-${nx}">${PARTNAME[nx]}${icon('arrow')}</a></div></article></div>`
-  $('#try').append(liveFrom(P.live, 'Live circuit'))
+  $('#try').append(liveFrom(P.live, tx('Live circuit')))
   if (t === 'resistor') {
     const box = el('<div class="reader"><div class="r-pic"></div><p class="r-txt" aria-live="polite"></p></div>'),
       up = (v) => {
         const [a, b, e] = bands(v)
         $('.r-pic', box).innerHTML = partSvg({ type: 'resistor', value: v }, 'bench', 220)
         $('.r-txt', box).innerHTML =
-          `${BANDNAME[a]} <b class="val">${a}</b>, ${BANDNAME[b]} <b class="val">${b}</b>, ${e < 0 ? 'gold: divide by 10' : `${BANDNAME[e]}: ${e ? 'add ' + e + (e > 1 ? ' zeros' : ' zero') : 'add no zeros'}`}. That is <b class="val">${fmt(v, 'Ω')}</b>.`
+          `${BANDNAME[a]} <b class="val">${a}</b>, ${BANDNAME[b]} <b class="val">${b}</b>, ${e < 0 ? tx('gold: divide by 10') : `${BANDNAME[e]}: ${e ? many(e, 'add %1 zero', 'add %1 zeros') : tx('add no zeros')}`}. ${tx('Value:')} <b class="val">${fmt(v, 'Ω')}</b>.`
       }
     up(4700)
-    box.append(valueSlider({ label: 'Pick a value', unit: 'Ω', min: 10, max: 1e6, list: E12L(), value: 4700, on: up }))
+    box.append(
+      valueSlider({ label: tx('Pick a value'), unit: 'Ω', min: 10, max: 1e6, list: E12L(), value: 4700, on: up }),
+    )
     $('#mark').append(box)
   }
   if (t === 'cap') {
@@ -209,12 +212,12 @@ function partPage(main, t) {
         const c = String(capCode(v))
         $('.r-pic', box).innerHTML = partSvg({ type: 'cap', value: v }, 'bench', 180)
         $('.r-txt', box).innerHTML =
-          `<b class="val">${c}</b> means ${c.slice(0, 2)} with ${c[2]} zeros: ${(+c.slice(0, 2) * 10 ** +c[2]).toLocaleString('en-US')} pF. That is <b class="val">${fmt(v, 'F')}</b>.`
+          `<b class="val">${c}</b>: ${tx('%1 with %2 zeros is %3 pF.', c.slice(0, 2), c[2], (+c.slice(0, 2) * 10 ** +c[2]).toLocaleString('en-US').replaceAll(',', lang === 'en' ? ',' : ' '))} ${tx('Value:')} <b class="val">${fmt(v, 'F')}</b>.`
       }
     up(1e-7)
     box.append(
       valueSlider({
-        label: 'Pick a value',
+        label: tx('Pick a value'),
         unit: 'F',
         min: 1e-9,
         max: 1e-6,
@@ -251,15 +254,15 @@ const SCENE = {
 const scene = (k) =>
   `<svg class="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[k]}</svg>`
 const facts = (p) =>
-  `<dl class="facts"><div><dt>Difficulty</dt><dd>${lvl(p.diff)}${DIFF[p.diff]}</dd></div><div><dt>Time</dt><dd>${p.time}</dd></div><div><dt>Cost</dt><dd>${p.cost}</dd></div></dl>`
+  `<dl class="facts"><div><dt>${tx('Difficulty')}</dt><dd>${lvl(p.diff)}${DIFF[p.diff]}</dd></div><div><dt>${tx('Time')}</dt><dd>${p.time}</dd></div><div><dt>${tx('Cost')}</dt><dd>${p.cost}</dd></div></dl>`
 const ready = (p) => p.need.filter(([m, l]) => !isDone(m, l)).length
 function projectsPage(main) {
-  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>Projects</h1><p>Real things to build and keep. Each one tells you which lessons help first.</p></div></div><ul class="projs">${Object.entries(
+  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>${tx('Projects')}</h1><p>${tx('Things to build. Each one lists the lessons to do first.')}</p></div></div><ul class="projs">${Object.entries(
     PROJECTS,
   )
     .map(([k, p]) => {
       const r = ready(p)
-      return `<li><a href="#project-${k}">${scene(k)}<span class="p-b"><b>${p.name}</b><span>${p.line}</span>${facts(p)}<span class="need">${r ? icon('book') + `${r} ${r > 1 ? 'lessons' : 'lesson'} to do first` : icon('check') + 'You are ready for this'}</span></span></a></li>`
+      return `<li><a href="#project-${k}">${scene(k)}<span class="p-b"><b>${p.name}</b><span>${p.line}</span>${facts(p)}<span class="need">${r ? icon('book') + many(r, '%1 lesson to do first', '%1 lessons to do first') : icon('check') + tx('You have done the lessons for this')}</span></span></a></li>`
     })
     .join('')}</ul></div>`
 }
@@ -267,18 +270,18 @@ function projectPage(main, k) {
   const p = PROJECTS[k]
   if (!p) return projectsPage(main)
   let ticks = store.get('proj.' + k, [])
-  main.innerHTML = `<div class="wrap"><p class="on-desk"><a class="back" href="#projects">${icon('back')}All projects</a></p><article class="sheet proj"><header class="p-top"><div><h1>${p.name}</h1><p>${p.line}</p>${facts(p)}</div>${scene(k)}</header>${unchecked('Nobody has built this project or reviewed its steps. Play with the circuit here, but do not build it for real yet.')}
-  <section><h2>Do these lessons first</h2><ul class="needs">${p.need
+  main.innerHTML = `<div class="wrap"><p class="on-desk"><a class="back" href="#projects">${icon('back')}${tx('All projects')}</a></p><article class="sheet proj"><header class="p-top"><div><h1>${p.name}</h1><p>${p.line}</p>${facts(p)}</div>${scene(k)}</header>${unchecked(tx('Nobody has built this project or reviewed its steps. Play with the circuit here, but do not build it for real yet.'))}
+  <section><h2>${tx('Do these lessons first')}</h2><ul class="needs">${p.need
     .map(([m, l]) => {
       const s = lessonState(m, l)
       return `<li><a href="${lessonLink(m, l)}">${dot(s)}<span><b>${MODULES[m - 1][2][l - 1]}</b><small>${moduleName(m)}. ${STATE[s]}</small></span></a></li>`
     })
     .join('')}</ul></section>
-  <section><h2>How it works</h2><p>${p.how} ${p.tip}</p><div id="try"></div></section>${p.careful ? `<section class="careful">${icon('warn')}<div><h2>Careful</h2><p>${p.careful}</p></div></section>` : ''}
-  <div class="cols"><section><h2>Parts</h2><ul class="plist">${p.parts.map(([t, o, x]) => `<li>${partSvg({ type: t, ...o }, 'bench', 64)}<span>${x}</span></li>`).join('')}</ul></section><section><h2>Steps</h2><ol class="ticks">${p.steps.map((s, i) => `<li><label><input type="checkbox" id="st${i}" ${ticks[i] ? 'checked' : ''}><span>${s}</span></label></li>`).join('')}</ol><p class="small" id="tk" role="status"></p></section></div></article></div>`
-  $('#try').append(liveFrom(p, 'Try the circuit'))
+  <section><h2>${tx('How it works')}</h2><p>${p.how} ${p.tip}</p><div id="try"></div></section>${p.careful ? `<section class="careful">${icon('warn')}<div><h2>${tx('Careful')}</h2><p>${p.careful}</p></div></section>` : ''}
+  <div class="cols"><section><h2>${tx('Parts')}</h2><ul class="plist">${p.parts.map(([t, o, x]) => `<li>${partSvg({ type: t, ...o }, 'bench', 64)}<span>${x}</span></li>`).join('')}</ul></section><section><h2>${tx('Steps')}</h2><ol class="ticks">${p.steps.map((s, i) => `<li><label><input type="checkbox" id="st${i}" ${ticks[i] ? 'checked' : ''}><span>${s}</span></label></li>`).join('')}</ol><p class="small" id="tk" role="status"></p></section></div></article></div>`
+  $('#try').append(liveFrom(p, tx('Try the circuit')))
   const say = (t) => {
-    $('#tk').textContent = t || `${ticks.filter(Boolean).length} of ${p.steps.length} steps done`
+    $('#tk').textContent = t || tx('%1 of %2 steps done', ticks.filter(Boolean).length, p.steps.length)
   }
   say()
   $('.ticks').onchange = (e) => {
@@ -286,8 +289,8 @@ function projectPage(main, k) {
     const ok = store.set('proj.' + k, ticks)
     say(
       ok
-        ? `Saved. ${ticks.filter(Boolean).length} of ${p.steps.length} steps done`
-        : 'This browser does not let us save your ticks.',
+        ? tx('Saved. %1 of %2 steps done', ticks.filter(Boolean).length, p.steps.length)
+        : tx('This browser does not let us save your ticks.'),
     )
   }
 }
@@ -295,7 +298,7 @@ function projectPage(main, k) {
 /* Glossary ---------------------------------------------------------------- */
 function glossaryPage(main) {
   const W = [...GLOSSARY].sort((a, b) => a[0].localeCompare(b[0]))
-  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>Glossary</h1><p>${W.length} words, one plain sentence each.</p></div><div class="find"><label for="gq">Find a word</label><input class="field" id="gq" type="search" autocomplete="off" placeholder="Start typing"></div></div><div class="sheet glo"><nav class="az" aria-label="Jump to a letter"></nav><p class="sr" id="gn" role="status"></p><dl id="gl"></dl></div></div>`
+  main.innerHTML = `<div class="wrap"><div class="page-h"><div><h1>${tx('Glossary')}</h1><p>${tx('%1 words, each with a short explanation.', W.length)}</p></div><div class="find"><label for="gq">${tx('Find a word')}</label><input class="field" id="gq" type="search" autocomplete="off" placeholder="${tx('Start typing')}"></div></div><div class="sheet glo"><nav class="az" aria-label="${tx('Jump to a letter')}"></nav><p class="sr" id="gn" role="status"></p><dl id="gl"></dl></div></div>`
   const draw = () => {
     const q = $('#gq').value.trim().toLowerCase(),
       a = W.filter((w) => w[0].toLowerCase().includes(q)),
@@ -308,7 +311,7 @@ function glossaryPage(main) {
           : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length))
       }
     let c = ''
-    $('#gn').textContent = q ? `${L.length} words found` : ''
+    $('#gn').textContent = q ? tx('%1 words found', L.length) : ''
     $('#gl').innerHTML = L.length
       ? L.map((w) => {
           const f = w[0][0].toUpperCase(),
@@ -316,7 +319,7 @@ function glossaryPage(main) {
           c = f
           return `<div ${n ? `id="g-l-${f}" tabindex="-1"` : ''}><dt>${n ? `<i aria-hidden="true">${f}</i>` : ''}${mark(w[0])}</dt><dd>${mark(w[1])}</dd></div>`
         }).join('')
-      : `<div class="empty-box"><p><b>No word matches “${esc(q)}”.</b></p><p>Try a shorter word or another spelling. If you met the word in a lesson, click it there.</p></div>`
+      : `<div class="empty-box"><p><b>${tx('No word matches “%1”.', esc(q))}</b></p><p>${tx('Try a shorter word or another spelling.')}</p></div>`
     $('.az').hidden = !!q
     $('.az').innerHTML = [...new Set(W.map((w) => w[0][0].toUpperCase()))]
       .map((l) => `<button type="button">${l}</button>`)
@@ -343,11 +346,11 @@ function welcomePage(main) {
   doc.wires[2].col = 'black'
   const last = doc.wires.splice(1, 1)[0]
   let lit = false
-  main.innerHTML = `<div class="wel"><div class="wel-t"><h1>Let's light an LED</h1><p id="wt">A battery, a resistor and an LED are on the bench. One wire is missing. Click the gap to add it.</p><p class="cta" id="wb"><button class="btn main big" type="button" id="addw">Add the missing wire</button></p><p class="small" id="ws">There is no account to make, and nothing here can break.</p></div><div class="wel-p" id="wp"></div></div>`
+  main.innerHTML = `<div class="wel"><div class="wel-t"><h1>${tx('Light an LED')}</h1><p id="wt">${tx('A battery, a resistor and an LED are on the bench. One wire is missing. Click the gap to add it.')}</p><p class="cta" id="wb"><button class="btn main big" type="button" id="addw">${tx('Add the missing wire')}</button></p><p class="small" id="ws">${tx('No account needed. Nothing here can break.')}</p></div><div class="wel-p" id="wp"></div></div>`
   const b = new Board($('#wp'), doc, {
     view: 'bench',
     box: [46, 56, 470, 290],
-    label: 'Battery, resistor and LED with one wire missing',
+    label: tx('Battery, resistor and LED with one wire missing'),
     overlay: () =>
       lit
         ? ''
@@ -359,12 +362,13 @@ function welcomePage(main) {
     doc.wires.push(last)
     b.build()
     $('#wp').classList.add('lit')
-    $('h1', main).textContent = 'It glows. You built a circuit.'
-    $('#wt').textContent =
-      'Current leaves the plus side of the battery, goes through the resistor and the LED, and comes back. The path had to be closed, all the way around.'
+    $('h1', main).textContent = tx('The LED is on')
+    $('#wt').textContent = tx(
+      'Current leaves the plus side of the battery, goes through the resistor and the LED, and comes back to the minus side. It flows only when this path is closed.',
+    )
     $('#wb').innerHTML =
-      `<a class="btn main big" href="#home">See the course ${icon('arrow')}</a><a class="btn" href="#sandbox-led">Play with this circuit</a>`
-    $('#ws').textContent = 'Your progress is saved in this browser. You can leave and come back at any time.'
+      `<a class="btn main big" href="#home">${tx('See the course')} ${icon('arrow')}</a><a class="btn" href="#sandbox-led">${tx('Play with this circuit')}</a>`
+    $('#ws').textContent = tx('Your progress is saved in this browser. You can leave and come back at any time.')
     $('#wb a').focus({ preventScroll: true })
     store.set('seen', 1)
   }
@@ -374,7 +378,7 @@ function welcomePage(main) {
   })
 }
 
-/* Design system ----------------------------------------------------------- */
+/* For people who work on the app, so only in English. Design system ----------------------------------------------------------- */
 const TOK = [
   [
     'Desk and paper',
@@ -447,7 +451,7 @@ function systemPage(main) {
     sec(
       'col',
       'Colours',
-      `<p>Both themes, side by side. Each colour is defined once with <span class="val">light-dark()</span>. The number is the contrast against paper. Text needs 4.5 or more.</p><div class="two-th">${['light', 'dark'].map((th) => `<div class="th" data-theme="${th}"><h3>${th === 'light' ? 'Daylight desk' : 'Evening desk'}</h3>${TOK.map(([g, l]) => `<h4>${g}</h4><ul class="sws">${l.map(([v, u]) => `<li><i style="background:var(${v})"></i><span><b class="val">${v}</b><small>${u}</small></span><span class="val cr" data-v="${v}"></span></li>`).join('')}</ul>`).join('')}</div>`).join('')}</div>`,
+      `<p>Both themes, side by side. Each colour is defined once with <span class="val">light-dark()</span>. The number is the contrast against paper. Text needs 4.5 or more.</p><div class="two-th">${['light', 'dark'].map((th) => `<div class="th" data-theme="${th}"><h3>${th === 'light' ? 'Light mode' : 'Dark mode'}</h3>${TOK.map(([g, l]) => `<h4>${g}</h4><ul class="sws">${l.map(([v, u]) => `<li><i style="background:var(${v})"></i><span><b class="val">${v}</b><small>${u}</small></span><span class="val cr" data-v="${v}"></span></li>`).join('')}</ul>`).join('')}</div>`).join('')}</div>`,
     ) +
     sec(
       'logo',

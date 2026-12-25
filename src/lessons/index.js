@@ -1,4 +1,5 @@
 import { volts } from '../board.js'
+import { tx, txAll } from '../i18n.js'
 import core1, { currentSum } from './core-1.js'
 import core2 from './core-2.js'
 import digital from './digital.js'
@@ -15,15 +16,15 @@ import pcb from './pcb.js'
  */
 const MAINS_RULE = 'Never open anything that plugs into the wall while you follow this course.'
 
-export const LESSONS = {
+const FIRST = {
   'stay-safe': {
     minutes: 4,
     blocks: [
       {
-        p: 'Electronics is a safe hobby when you follow a few rules. This course uses small batteries and USB power. They push far too weakly to hurt you through dry skin.',
+        p: 'Electronics is a safe hobby when you follow a few rules. This course uses small batteries and USB power. Their voltage is far too low to hurt you through dry skin.',
       },
       {
-        p: 'The simulator is safer still. Nothing in it can burn or break for real, so make every mistake you like there.',
+        p: 'Nothing in the simulator can burn or break for real, so you can make any mistake there.',
       },
       {
         careful:
@@ -36,7 +37,7 @@ export const LESSONS = {
           '**Never join plus straight to minus.** This is called a {short circuit}. The wire and the battery can get hot enough to burn you.',
           '**Disconnect the power before you change anything.** This protects you and the parts.',
           '**If something is hot, smells or smokes,** disconnect it if you can do so safely, and stay back until it is cool.',
-          '**Treat lithium batteries with respect.** Do not bend, pierce or short them, and only charge them with a charger made for them. If one swells, stop using it.',
+          '**Be careful with lithium batteries.** Do not bend, pierce or short them, and only charge them with a charger made for them. If one swells, stop using it.',
         ],
       },
       { key: 'Batteries and USB: yes. Wall sockets: never.' },
@@ -61,16 +62,16 @@ export const LESSONS = {
   'the-loop': {
     minutes: 6,
     blocks: [
-      { p: 'Turn the switch on and watch what happens.' },
+      { p: 'Turn the switch on and watch the circuit.' },
       { live: 'loop', reads: [{ label: 'Current', show: 'amps', part: 'D', lead: 1 }] },
       {
         p: 'The light comes on, and the dots start to move everywhere at once. Turn the switch off and everything stops, also in the wires far from the switch.',
       },
       { h: 'Why it all stops' },
       {
-        p: 'Electricity does not run out of the {battery} like water from a tap. It goes **around**: out of one side of the battery, through every part, and back into the other side. A closed path like this is called a {circuit}.',
+        p: 'Electricity goes **around**: out of one side of the {battery}, through every part, and back into the other side. A closed path like this is called a {circuit}.',
       },
-      { p: 'Think of a bicycle chain. It moves only as a whole. Cut one link and all of it stops.' },
+      { p: 'It works like a bicycle chain. The chain moves only as a whole. Cut one link and all of it stops.' },
       {
         list: [
           'A {closed} switch completes the path, so current flows. This is "on".',
@@ -78,7 +79,7 @@ export const LESSONS = {
         ],
       },
       {
-        p: 'The small striped part in this loop is a {resistor}. It protects the light. You will see how in two lessons.',
+        p: 'The small striped part in this loop is a {resistor}. It protects the light. The lesson on resistance, two lessons from here, shows how.',
       },
       { key: 'No complete loop, no current.' },
       {
@@ -91,7 +92,7 @@ export const LESSONS = {
       },
       { h: 'When something does not work' },
       {
-        p: 'Most beginner circuits fail because the loop is broken somewhere: a loose wire, a wrong hole, an empty battery. So the first question is always the same: **can I follow a path with my finger from plus all the way back to minus?**',
+        p: 'Most beginner circuits fail because the loop is broken somewhere: a loose wire, a wrong hole, an empty battery. So first ask: **can I follow a path with my finger from plus all the way back to minus?**',
       },
       { careful: MAINS_RULE },
       {
@@ -106,7 +107,7 @@ export const LESSONS = {
           'Clip one end of the resistor to the red wire of the battery clip.',
           'Clip the other end of the resistor to the long leg of the LED.',
           'Touch the black wire to the short leg. The LED glows.',
-          'Take the wire away. You just made a switch.',
+          'Take the wire away and the LED goes off. The wire works as a switch.',
         ],
       },
     ],
@@ -125,9 +126,9 @@ export const LESSONS = {
         ],
       },
       {
-        p: 'A stronger battery makes the dots move faster. You changed one thing, the push, and another thing followed, the flow.',
+        p: 'A higher battery voltage makes the dots move faster. You changed the push, and the flow changed with it.',
       },
-      { h: 'Two different things' },
+      { h: 'Voltage and current' },
       {
         p: '**{Voltage} is the push.** It is measured in volts (V). It always compares two points, like height: a shelf is 1 metre high compared to the floor. A `9 V` battery has 9 volts between its two ends.',
       },
@@ -136,10 +137,10 @@ export const LESSONS = {
       },
       { pencil: '1000 mA = 1 A. Small circuits use mA.' },
       {
-        p: 'Picture water in a pipe. Voltage is like the pressure, and current is like the water that moves. With a closed tap you have pressure but no flow. In the same way, a battery on a shelf has voltage but gives no current.',
+        p: 'Compare it with water in a pipe. Voltage is like the pressure, and current is like the water that moves. With a closed tap you have pressure but no flow. In the same way, a battery on a shelf has voltage but gives no current.',
       },
       { key: 'Voltage is across. Current is through.' },
-      { h: 'Some numbers to get a feeling' },
+      { h: 'Typical values' },
       {
         table: [
           ['Thing', 'Voltage', 'Current'],
@@ -149,7 +150,7 @@ export const LESSONS = {
         ],
       },
       {
-        p: 'Look at the last line. A battery does not decide the current by itself. The circuit you connect to it matters just as much.',
+        p: 'In the last line, the current depends on both the battery and the circuit you connect to it.',
       },
       { h: 'Now you try' },
       {
@@ -179,27 +180,27 @@ export const LESSONS = {
   resistance: {
     minutes: 8,
     blocks: [
-      { p: 'This time the battery stays the same. Change the resistor and watch the LED.' },
+      { p: 'The battery stays the same here. Change the resistor and watch the LED.' },
       {
         live: 'board',
         controls: [{ part: 'R', label: 'Resistor', unit: 'Ω', min: 47, max: 1e5 }],
         reads: [{ label: 'Current', show: 'amps', part: 'D', lead: 1 }],
       },
       {
-        p: 'More {resistance} means less current, so the LED gets dimmer. Less resistance means more current. Go too low and you will see a warning.',
+        p: 'More {resistance} means less current, so the LED gets dimmer. Less resistance means more current. If you go too low, you will see a warning.',
       },
       { h: 'What a resistor does' },
       {
-        p: 'Everything holds current back a little. Copper wire hardly does. Plastic does it so well that almost nothing gets through. A {resistor} sits in between, with a value you choose. It is measured in ohms (Ω).',
+        p: 'Every material holds current back. Copper wire does so very little. Plastic lets almost nothing through. A {resistor} is in between, with a value you choose. Resistance is measured in ohms (Ω).',
       },
       { pencil: '1 kΩ = 1000 Ω. 1 MΩ = 1,000,000 Ω.' },
       {
-        p: 'Resistors come in standard values, such as `220 Ω`, `330 Ω`, `470 Ω` and `1 kΩ`. That is why these odd numbers keep coming back. You pick the closest one, because small differences rarely matter.',
+        p: 'Resistors come in standard values, such as `220 Ω`, `330 Ω`, `470 Ω` and `1 kΩ`. Pick the closest one, because small differences rarely matter.',
       },
       { p: 'A resistor has no plus or minus side. You can put it in either way around.' },
       { h: 'Before or after the LED?' },
       {
-        p: 'People often think that the resistor must come before the LED to protect it. It does not matter. In a single loop the current is the same everywhere, so a resistor holds back the whole loop from any place in it.',
+        p: 'The resistor protects the LED on either side of it. In a single loop the current is the same everywhere, so a resistor holds back the whole loop from any place in it.',
       },
       { key: 'Same push, more resistance: less current.' },
       { h: 'Now you try' },
@@ -222,18 +223,18 @@ export const LESSONS = {
           ['Nothing.', 'Yes. One loop has one current, and it is the same everywhere.', true],
         ],
       },
-      { p: 'Next, one small formula puts numbers on all this, so you will not have to guess the resistor.' },
+      { p: 'The next lesson has the formula to calculate the resistor.' },
     ],
   },
 
   'ohms-law': {
     minutes: 10,
-    heading: "Ohm's law: the one formula you will use every day",
+    heading: "Ohm's law",
     blocks: [
       {
-        p: 'Push harder and more current flows. Add resistance and less current flows. That is the whole idea. The formula only puts numbers on it.',
+        p: 'More voltage makes more current flow. More resistance makes less current flow. This formula puts numbers on it.',
       },
-      { p: 'Try it first. Move the two sliders and watch the dots.' },
+      { p: 'Move the two sliders and watch the dots.' },
       {
         live: 'board',
         controls: [
@@ -247,16 +248,16 @@ export const LESSONS = {
           { label: 'Across the LED', show: 'volts', part: 'D' },
         ],
       },
-      { h: 'What you just saw' },
+      { h: 'What the sliders change' },
       {
-        p: 'The {battery} pushes. We call that push {voltage}. The dots are {current}: faster dots mean more current. The {resistor} makes it harder to flow, and that is {resistance}.',
+        p: 'The push of the {battery} is the {voltage}. The dots are {current}: faster dots mean more current. The {resistor} makes it harder to flow, and that is {resistance}.',
       },
       { pencil: '15 mA is 0.015 A. Divide by 1000.' },
       { p: 'When you raised the voltage, the dots sped up. When you raised the resistance, they slowed down.' },
       { key: 'Voltage = current × resistance.' },
       { h: 'Put your numbers in' },
       {
-        p: 'The LED keeps about `2 V` for itself. The resistor gets what is left. These numbers come from the circuit above, so they change when you change it.',
+        p: 'The LED takes about `2 V`. The resistor gets what is left. These numbers come from the circuit above, so they change when you change it.',
       },
       {
         sums: [
@@ -265,11 +266,11 @@ export const LESSONS = {
             fn: (b) =>
               b.part('S').on
                 ? `${volts(b.q.B.v)} − ${volts(b.q.D.v)} = ${volts(b.q.R.v)}`
-                : 'The switch is off, so the resistor gets 0 V',
+                : tx('The switch is off, so the resistor gets 0 V'),
           },
           {
             label: 'That voltage divided by the resistance is the current',
-            fn: (b) => (b.part('S').on ? currentSum(b) : 'The switch is off, so 0 mA'),
+            fn: (b) => (b.part('S').on ? currentSum(b) : tx('The switch is off, so 0 mA')),
           },
         ],
       },
@@ -290,7 +291,7 @@ export const LESSONS = {
           ],
           [
             'It halves.',
-            'Yes. Same push, twice as hard to flow, so half the current. An LED bends this rule a little, because it keeps about 2 V for itself.',
+            'Yes. The same voltage with twice the resistance gives half the current. With an LED in the loop it is close to half, because the voltage of the LED changes a little with the current.',
             true,
           ],
           [
@@ -322,11 +323,7 @@ export const LESSONS = {
       },
     ],
   },
-  ...core1,
-  ...core2,
-  ...digital,
-  ...gadgets,
-  ...sound,
-  ...repair,
-  ...pcb,
 }
+
+export const LESSONS = txAll({ ...FIRST, ...core1, ...core2, ...digital, ...gadgets, ...sound, ...repair, ...pcb })
+export { FIRST }

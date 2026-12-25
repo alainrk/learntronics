@@ -20,7 +20,7 @@ export default {
     heading: 'What sound looks like as a voltage',
     blocks: [
       {
-        p: 'Sound is air that moves back and forth. A microphone turns that into a voltage that moves in the same way. An amplifier makes it bigger, and a speaker turns it back into air. In between, everything is {alternating current|AC}.',
+        p: 'Sound is air that moves back and forth. A microphone turns that into a voltage that moves in the same way. An amplifier makes it bigger, and a speaker turns it back into moving air. Between microphone and speaker, the sound is {alternating current|AC}.',
       },
       {
         live: 'guitar',
@@ -36,7 +36,7 @@ export default {
           '**The shape is the character.** A flute and a guitar can play the same note, but their waves look different.',
         ],
       },
-      { h: 'How big is it?' },
+      { h: 'Typical voltages' },
       {
         table: [
           ['Source', 'Voltage, about'],
@@ -48,7 +48,7 @@ export default {
         ],
       },
       {
-        p: 'The range is huge, a factor of 10,000. So every device needs the right amount of {gain}, and you must know what you are plugging in.',
+        p: 'The biggest is about 10,000 times the smallest. So every device needs the right amount of {gain}, and you must know what you are plugging in.',
       },
       { h: 'Weak and strong sources' },
       {
@@ -77,7 +77,7 @@ export default {
     heading: 'A microphone preamp',
     blocks: [
       {
-        p: 'A preamp takes a tiny signal and makes it about a volt big. An {op amp} with the right gain does the job. The hard part is not the gain, it is to keep everything clean.',
+        p: 'A preamp takes a tiny signal and makes it about a volt big. An {op amp} with the right gain does the job. The hard part is to keep the noise low.',
       },
       {
         live: 'gain',
@@ -99,12 +99,12 @@ export default {
       },
       { h: 'One battery instead of two' },
       {
-        p: 'This circuit uses two batteries, for plus and minus `9 V`. Sound swings to both sides, so with only one battery there is no room below zero. The trick: make an artificial middle.',
+        p: 'This circuit uses two batteries, for plus and minus `9 V`. Sound swings to both sides, so with only one battery there is no room below zero. The solution is to make an artificial middle.',
       },
       {
         steps: [
           'Two equal resistors of `10 kΩ` give half of the battery voltage.',
-          'A capacitor of `10 µF` from that point to ground keeps it calm.',
+          'A capacitor of `10 µF` from that point to ground keeps it steady.',
           'The signal now swings around this middle, not around 0 V.',
           'Capacitors at the input and output let the sound pass and hold back the DC.',
         ],
@@ -121,10 +121,10 @@ export default {
           ['Dynamic (on stage)', 'No power', '200 to 1000'],
         ],
       },
-      { h: 'Keep it quiet' },
+      { h: 'Keep the noise low' },
       {
         list: [
-          'Put the preamp as close to the microphone as you can. Whatever gets in before the gain is made bigger too.',
+          'Put the preamp as close to the microphone as you can. Noise that gets in before the gain is made bigger too.',
           'Use shielded cable between microphone and preamp.',
           'Choose an op amp made for sound, such as `NE5532` or `TL072`. A `TL072` wants `9 V` or more.',
         ],
@@ -156,7 +156,7 @@ export default {
       },
       { key: 'Power in a speaker = voltage × voltage ÷ 8.' },
       { pencil: 'RMS voltage, for a speaker of 8 Ω' },
-      { h: 'The easy way: a chip' },
+      { h: 'Amplifier chips' },
       {
         table: [
           ['Chip', 'Power', 'Good to know'],
@@ -166,7 +166,7 @@ export default {
         ],
       },
       {
-        p: '**Class AB** chips work like a pair of transistors that push and pull the speaker, and they waste a good part as heat. **Class D** chips use {PWM}: they switch very fast, and a coil or the speaker itself makes a smooth wave out of it. They stay cool.',
+        p: '**Class AB** chips work like a pair of transistors that push and pull the speaker, and they waste a good part as heat. **Class D** chips use {PWM}: they switch very fast, and a coil or the speaker itself smooths the pulses into a wave. They stay cool.',
       },
       { h: 'An LM386 in words' },
       {
@@ -174,10 +174,10 @@ export default {
           'Supply `9 V` between leg 6 and ground (leg 4), with `100 µF` and `100 nF` close to the chip.',
           'The volume knob, `10 kΩ`, goes between the source and leg 3. Leg 2 goes to ground.',
           'From the output, leg 5, a capacitor of `220 µF` leads to the speaker. The plus side points to the chip.',
-          'From leg 5 to ground: `10 Ω` in series with `47 nF`. This stops the chip from starting to swing.',
+          'From leg 5 to ground: `10 Ω` in series with `47 nF`. This stops the chip from oscillating.',
         ],
       },
-      { h: 'Why the big capacitor?' },
+      { h: 'What the output capacitor does' },
       {
         p: 'The output of the chip rests at half of the supply. The capacitor keeps that DC away from the speaker, which would push the coil to one side and heat it. Together with `8 Ω` it is a high pass {filter}: with `220 µF` the border is at about `90 Hz`. A bigger one gives more bass.',
       },
@@ -204,7 +204,7 @@ export default {
     heading: 'Hum and noise',
     blocks: [
       {
-        p: 'You build an amplifier, turn it on, and hear everything but your music. Do not despair. The kind of sound tells you where it comes from.',
+        p: 'A new amplifier often hums or hisses. The kind of sound tells you where it comes from.',
       },
       {
         table: [
@@ -248,13 +248,13 @@ export default {
       },
       { h: 'The ground loop' },
       {
-        p: 'Two devices are joined by their audio cable **and** by the earth of their wall plugs. That makes a big ring, and it catches hum like an antenna. Plug both into the same socket strip, or use an audio isolator, a small box with two transformers in it.',
+        p: 'Two devices are joined by their audio cable **and** by the earth of their wall plugs. That makes a big ring, and it catches hum like an antenna. Plug both into the same socket strip. Or use an audio isolator, a small box with two transformers in it.',
       },
       {
         careful:
-          'Never cut or tape over the earth contact of a mains plug to stop hum. The earth is there to save your life.',
+          'Never cut or tape over the earth contact of a mains plug to stop hum. The earth protects you from a deadly shock.',
       },
-      { key: 'Battery first, then input to ground. Two tests tell you half of it.' },
+      { key: 'Test with a battery first, then with the input joined to ground.' },
       {
         check: 'The hum stays the same when you turn the volume fully down. Where is it from?',
         answers: [
@@ -270,7 +270,7 @@ export default {
     heading: 'Distortion on purpose',
     blocks: [
       {
-        p: 'In every other lesson we avoid {clipping}. Here we want it. Cut the top and bottom off a guitar wave, and you get the sound of rock music.',
+        p: 'In every other lesson we avoid {clipping}. Here we want it. A guitar wave with its top and bottom cut off gives the distorted sound of rock music.',
       },
       {
         live: 'fuzz',
@@ -303,7 +303,7 @@ export default {
         scope: { seconds: 0.005, range: [-2, 2], step: 0.5, probes: [['Output', [220, 80]]] },
       },
       {
-        p: 'Two {diode|diodes} in opposite directions let nothing above about `0.6 V` pass, to both sides. This is the heart of many famous pedals. The kind of diode changes the sound:',
+        p: 'Two {diode|diodes} in opposite directions let nothing above about `0.6 V` pass, to both sides. Many famous pedals work this way. The kind of diode changes the sound:',
       },
       {
         table: [
@@ -314,9 +314,9 @@ export default {
           ['Two different ones', 'uneven', 'more like an old tube amplifier'],
         ],
       },
-      { key: 'Much gain, then a hard limit. That is distortion.' },
+      { key: 'Distortion is a lot of gain, then a limit.' },
       {
-        p: 'After the clipping comes a low pass {filter} as a tone knob, because the new high tones can sound harsh. Then a volume knob. You now know every part of a fuzz pedal.',
+        p: 'After the clipping comes a low pass {filter} as a tone knob, because the new high tones can sound harsh. The last part is a volume knob.',
       },
       {
         check: 'You use LEDs in place of silicon diodes in the clipping stage. What changes?',
@@ -337,7 +337,7 @@ export default {
     heading: 'Oscillators: making a tone',
     blocks: [
       {
-        p: 'An {oscillator} makes a wave from nothing but a supply. It is the heart of every synth. You already know one: the 555 timer. Make its capacitor 1000 times smaller, and the blinking becomes a tone.',
+        p: 'An {oscillator} makes a wave and needs only a supply, no input signal. Every synth has one. The 555 timer is an oscillator too. Make its capacitor 1000 times smaller, and the blinking becomes a tone.',
       },
       {
         live: 'toneOsc',
@@ -355,9 +355,9 @@ export default {
         },
       },
       { p: 'With `100 kΩ` and `10 nF` it makes about `690 Hz`. A bigger R2 gives a lower tone.' },
-      { h: 'Why anything swings' },
+      { h: 'Why a circuit oscillates' },
       {
-        p: 'Every oscillator has the same recipe: something that reacts, and something that **delays** it. The 555 reacts to the voltage on the capacitor, but the capacitor always needs time to follow. So it never comes to rest.',
+        p: 'An oscillator needs two things: something that reacts, and something that **delays** it. The 555 reacts to the voltage on the capacitor, but the capacitor always needs time to follow. So the voltage never settles.',
       },
       { h: 'Four shapes' },
       {
@@ -392,7 +392,7 @@ export default {
     heading: 'A tiny synth',
     blocks: [
       {
-        p: 'A classic synth is a chain of three blocks, and you know all of them: an {oscillator} makes a rough tone, a {filter} shapes it, and an amplifier sets the volume.',
+        p: 'A classic synth is a chain of three blocks: an {oscillator} makes a rough tone, a {filter} shapes it, and an amplifier sets the volume.',
       },
       {
         live: 'synth',
@@ -410,7 +410,7 @@ export default {
         },
       },
       {
-        p: 'Turn the filter knob up. The sharp corners get round and the wave gets smaller. In your ear, a bright buzz turns into a dull hum. Move this knob **while** the note plays, and you hear the "wow" that synths are famous for.',
+        p: 'Turn the filter knob up. The sharp corners get round and the wave gets smaller. You hear a bright buzz turn into a dull hum. Move this knob **while** the note plays, and you hear the "wow" that synths are famous for.',
       },
       { h: 'Building blocks' },
       {
@@ -430,14 +430,14 @@ export default {
           'Add four push buttons, each with its own tuning resistor in the place of R2.',
           'Add the filter: `10 kΩ` knob and `100 nF`.',
           'Add a second, slow 555 that changes the voltage on leg 5 of the first one through `10 kΩ`. Now the tone wobbles.',
-          'Put it in a box with big knobs. Half of the fun is turning them.',
+          'Put it in a box with big knobs.',
         ],
       },
       {
         careful:
           'A 555 gives up to `9 V`. That is far too much for headphones or a line input. Bring it down first with a divider, for example `100 kΩ` and `10 kΩ`, and start with the volume at zero.',
       },
-      { key: 'Oscillator, filter, volume. Everything else moves their knobs.' },
+      { key: 'Oscillator, filter, volume. The other blocks change their settings.' },
       {
         check: 'Which block decides whether a note is a C or a D?',
         answers: [

@@ -1,5 +1,6 @@
 import { GATE } from './sim.js'
 import { LEDC, PIN } from './parts.js'
+import { tx } from './i18n.js'
 
 /* Progress as a file, so people can move it to another browser or keep a copy.
    A file can come from anybody. So nothing is copied from it as it is: every value is checked first. */
@@ -97,12 +98,12 @@ function unpack(text, projects, lessons) {
   try {
     f = JSON.parse(text)
   } catch {
-    throw new Error('This file is damaged, or it is not a progress file.')
+    throw new Error(tx('This file is damaged, or it is not a progress file.'))
   }
   if (f?.app !== APP || !Number.isInteger(f.version))
-    throw new Error('This is not a progress file. Its name usually starts with “learntronics-progress”.')
+    throw new Error(tx('This is not a progress file. Its name usually starts with “learntronics-progress”.'))
   if (f.version > VERSION)
-    throw new Error('This file comes from a newer version of Learntronics. Reload this page and try again.')
+    throw new Error(tx('This file comes from a newer version of Learntronics. Reload this page and try again.'))
   const out = { done: [], last: null, projects: {}, circuits: [], bench: null, damaged: 0 }
   if (Array.isArray(f.done)) out.done = lessons.filter((s) => f.done.includes(s))
   if (lessons.includes(f.last)) out.last = f.last
@@ -118,7 +119,7 @@ function unpack(text, projects, lessons) {
   }
   if (f.bench?.doc?.parts?.length) {
     const c = cleanCircuit(f.bench)
-    if (c) out.bench = { ...c, name: line(f.bench.name, 80) || 'New circuit', saved: f.bench.saved !== false }
+    if (c) out.bench = { ...c, name: line(f.bench.name, 80) || tx('New circuit'), saved: f.bench.saved !== false }
     else out.damaged++
   }
   return out
@@ -160,7 +161,7 @@ function merge(store, data) {
   if (data.bench) {
     const { name, saved, ...c } = data.bench
     if (!store.get('current', null)?.doc?.parts?.length) writes.current = { ...c, name, saved, slot: null }
-    else if (!saved) put(name.startsWith('Not saved: ') ? name : 'Not saved: ' + name, c)
+    else if (!saved) put(name.startsWith(tx('Not saved:')) ? name : tx('Not saved:') + ' ' + name, c)
   }
   writes.circuits = circuits
   if (data.last && !store.get('last', null)) writes.last = data.last

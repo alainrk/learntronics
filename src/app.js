@@ -1,4 +1,5 @@
-import { $, $$, closePop, store } from './ui.js'
+import { $, $$, closePop, store, toast } from './ui.js'
+import { lang, tx } from './i18n.js'
 import { sharedDefs } from './parts.js'
 import { LOGO } from './logo.js'
 import { lessonPage, started } from './lesson.js'
@@ -18,6 +19,25 @@ import {
 /* Routes: one plain #name per screen */
 $('body').insertAdjacentHTML('afterbegin', sharedDefs())
 $('#brand').innerHTML = LOGO
+/* The words around the pages are in index.html, in English */
+document.documentElement.lang = lang
+if (lang !== 'en') {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const n = texts.currentNode
+    if (n.data.trim()) n.data = tx(n.data.trim())
+  }
+  $$('[aria-label]').forEach((e) => e.setAttribute('aria-label', tx(e.getAttribute('aria-label'))))
+}
+/* Language: the page loads again, so every text is made in the new one */
+$$('.lang button').forEach((b) => {
+  b.setAttribute('aria-pressed', b.lang === lang)
+  b.onclick = () => {
+    if (b.lang === lang) return
+    if (store.set('lang', b.lang)) location.reload()
+    else toast(tx('This browser does not let us save, so the language cannot change.'))
+  }
+})
 let leave = null
 function route() {
   const h = location.hash.slice(1) || (store.get('seen', 0) || started() ? 'home' : 'welcome'),
@@ -51,7 +71,7 @@ function route() {
     leave = V[name](main, m[2]) || null
   } catch (e) {
     console.error(e)
-    main.innerHTML = `<div class="wrap"><div class="sheet"><h1>This page did not open</h1><p>Something went wrong on our side. Your saved work is safe.</p><p><button class="btn main" type="button" id="again">Try again</button> <a class="btn" href="#home">Go to the course</a></p></div></div>`
+    main.innerHTML = `<div class="wrap"><div class="sheet"><h1>${tx('This page did not open')}</h1><p>${tx('An error stopped this page. Your saved work is safe.')}</p><p><button class="btn main" type="button" id="again">${tx('Try again')}</button> <a class="btn" href="#home">${tx('Go to the course')}</a></p></div></div>`
     $('#again').onclick = route
   }
   const t = $('h1', main)?.textContent
@@ -64,14 +84,14 @@ document.querySelector('.skip').onclick = (e) => {
   e.preventDefault()
   $('#main').focus()
 }
-/* Lamp: daylight desk or evening desk */
+/* Lamp: light or dark mode */
 const root = document.documentElement,
   lamp = $('#lamp'),
   dark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches)
 const lampText = () => {
   lamp.setAttribute('aria-pressed', dark())
-  lamp.lastElementChild.textContent = dark() ? 'Daylight desk' : 'Evening desk'
-  lamp.setAttribute('aria-label', dark() ? 'Switch to the daylight desk' : 'Switch to the evening desk')
+  lamp.lastElementChild.textContent = dark() ? tx('Light mode') : tx('Dark mode')
+  lamp.setAttribute('aria-label', dark() ? tx('Light mode') : tx('Dark mode'))
 }
 {
   const t = store.get('theme', null)

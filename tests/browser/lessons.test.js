@@ -10,7 +10,7 @@ const type = async (p, field, value) => {
 
 it.concurrent('a first visit lights an LED, then shows the course from the start', async () => {
   const p = await open('')
-  await see(p, 'h1', "Let's light an LED")
+  await see(p, 'h1', 'Light an LED')
   await p.click('#addw')
   await p.click('#wb a')
   await p.waitForTimeout(300)

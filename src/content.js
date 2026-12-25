@@ -1,9 +1,11 @@
 import { COURSE } from './curriculum.js'
 import { amps } from './board.js'
+import { tx, txAll } from './i18n.js'
 import { W, chipTester, ladder } from './layout.js'
 
 /* All words and data shown in the app */
-const GLOSSARY = [
+/* [word, what it means] */
+const WORDS = [
   ['Alternating current', 'Current that keeps changing direction, back and forth. Short name: AC.'],
   ['Ampere', 'The unit for current. Short sign: A. Small circuits use mA, one thousandth of an ampere.'],
   ['Amplifier', 'A circuit that makes a small signal bigger.'],
@@ -16,7 +18,7 @@ const GLOSSARY = [
   ['Circuit', 'A closed path that current can flow around.'],
   ['Closed', 'A switch is closed when it joins the path, so current can flow.'],
   ['Current', 'How much electric charge flows past a point each second. Measured in amperes (A).'],
-  ['Diode', 'A one-way street for current.'],
+  ['Diode', 'A part that lets current flow one way only.'],
   ['Direct current', 'Current that always flows the same way, like from a battery. Short name: DC.'],
   ['Electrolytic capacitor', 'A capacitor that stores a lot, but must be put in the right way round.'],
   ['Farad', 'The unit for how much a capacitor stores. Short sign: F. Most parts are in µF, nF or pF.'],
@@ -24,7 +26,7 @@ const GLOSSARY = [
   ['Gain', 'How many times bigger the output of an amplifier is than its input.'],
   ['Ground', 'The point in a circuit that we call 0 V. All other voltages are measured from it.'],
   ['Henry', 'The unit for how strong an inductor is. Short sign: H.'],
-  ['Inductor', 'A coil of wire that does not like current to change quickly.'],
+  ['Inductor', 'A coil of wire that resists quick changes in current.'],
   ['Jumper wire', 'A short wire with pins on the ends, for joining points on a breadboard.'],
   ['LED', 'A light-emitting diode: a part that glows when a small current flows through it one way.'],
   ['Load', 'The part of a circuit that uses the power, such as a lamp or a motor.'],
@@ -50,7 +52,7 @@ const GLOSSARY = [
   ['Solder', 'Soft metal that melts and joins parts to a board.'],
   ['Transistor', 'A part that lets a small signal control a big current.'],
   ['Volt', 'The unit for voltage. Short sign: V.'],
-  ['Voltage', 'How hard electricity is pushed between two points. Measured in volts (V).'],
+  ['Voltage', 'The push between two points that makes current flow. Measured in volts (V).'],
   ['Voltage divider', 'Two resistors in series that make a smaller voltage from a bigger one.'],
   ['Watt', 'The unit for power. Short sign: W.'],
   ['ADC', 'The part of a microcontroller that turns a voltage into a number. Short for analog to digital converter.'],
@@ -91,6 +93,8 @@ const GLOSSARY = [
   ['Via', 'A small copper-lined hole that joins two layers of a board.'],
   ['Zener diode', 'A diode that holds a steady voltage when current flows through it backwards.'],
 ]
+/* [word, what it means, English word]. Lesson links use the English word. */
+const GLOSSARY = WORDS.map(([word, text]) => [tx(word), tx(text), word])
 /* Course data in the shape the pages use. The source is curriculum.js. */
 const CORE = COURSE.filter((m) => m.kind === 'core').length,
   SIDE = COURSE.filter((m) => m.kind === 'track')
@@ -98,10 +102,10 @@ const CORE = COURSE.filter((m) => m.kind === 'core').length,
 const MODULES = COURSE.map((m) => [m.title, m.about, m.lessons.map((l) => l.title)])
 /* [name, about, wire colour, lesson titles, project] */
 const TRACKS = SIDE.map((m) => [m.title, m.about, m.wire, m.lessons.map((l) => l.title), m.projectPage])
-const STATE = { done: 'Done', now: 'In progress', todo: 'Not started', soon: 'Being written' }
+const STATE = { done: tx('Done'), now: tx('In progress'), todo: tx('Not started'), soon: tx('Being written') }
 /* Module and lesson number (from 1) to slug, and back */
 const MODKEY = (m, l) => COURSE[m - 1].lessons[l - 1].slug
-const moduleName = (m) => (m <= CORE ? `Module ${m}` : `Track: ${MODULES[m - 1][0]}`)
+const moduleName = (m) => (m <= CORE ? tx('Module %1', m) : tx('Track: %1', MODULES[m - 1][0]))
 const placeOf = (slug) => {
   for (let m = 1; m <= COURSE.length; m++) {
     const l = COURSE[m - 1].lessons.findIndex((x) => x.slug === slug)
@@ -213,7 +217,7 @@ const OHM = {
 }
 
 /* Sandbox examples */
-const EXAMPLES = {
+const EXAMPLES = txAll({
   smooth: {
     name: 'Smooth a bumpy signal',
     note: 'A diode lets only the top half through. The capacitor fills the gaps.',
@@ -363,7 +367,7 @@ const EXAMPLES = {
   },
   hot: {
     name: 'Find the fault: too much current',
-    note: 'Something here would burn. Can you fix it?',
+    note: 'Something here gets too much current. Fix it.',
     speed: 1,
     doc: {
       parts: [
@@ -395,14 +399,14 @@ const EXAMPLES = {
       ],
     },
   },
-}
+})
 const GROUPS = [
-  ['Power', ['battery', 'source', 'ground']],
-  ['Light and one-way', ['led', 'diode', 'zener']],
-  ['Everyday parts', ['resistor', 'pot', 'ldr', 'cap', 'ecap', 'inductor']],
-  ['Switches', ['button', 'switch']],
-  ['Transistors and chips', ['npn', 'pnp', 'mosfet', 'opamp']],
-  ['Digital', ['gate', 'dff', 'timer', 'pin']],
+  [tx('Power sources'), ['battery', 'source', 'ground']],
+  [tx('LEDs and diodes'), ['led', 'diode', 'zener']],
+  [tx('Resistors, capacitors and coils'), ['resistor', 'pot', 'ldr', 'cap', 'ecap', 'inductor']],
+  [tx('Switches'), ['button', 'switch']],
+  [tx('Transistors and op amps'), ['npn', 'pnp', 'mosfet', 'opamp']],
+  [tx('Digital'), ['gate', 'dff', 'timer', 'pin']],
 ]
 
 /* More small circuits, used by part pages and projects */
@@ -575,10 +579,10 @@ function clone0(o) {
 
 const mAof = (id) => (b) => amps(b.q[id].i)
 /* line: one line for the drawer. does, marks, fails: short paragraphs. vals: [value, what for]. live: circuit and control */
-const PARTS = {
+const PARTS = txAll({
   battery: {
     line: 'Pushes current around the circuit.',
-    does: 'A battery holds chemicals that push current out of the plus side and pull it back in at the minus side. The push is the voltage. A battery does not decide how much current flows. The rest of the circuit decides that.',
+    does: 'A battery holds chemicals that push current out of the plus side and pull it back in at the minus side. The push is the voltage. The rest of the circuit sets how much current flows.',
     marks:
       'Look for the voltage, such as 9 V or 1.5 V, and for the plus and minus signs. On a 9 V battery the small round contact is plus and the bigger one is minus.',
     fails:
@@ -637,7 +641,7 @@ const PARTS = {
   },
   diode: {
     line: 'Lets current through one way only.',
-    does: 'A diode is a one-way street. Current flows from the plain end to the striped end, and not back. It keeps about 0.7 V for itself. Use it to protect a circuit from a battery put in the wrong way, or to turn AC into DC.',
+    does: 'Current flows from the plain end to the striped end, and not back. It keeps about 0.7 V for itself. Use it to protect a circuit from a battery put in the wrong way, or to turn AC into DC.',
     marks:
       'The stripe marks the end where current comes out (the cathode). The type is printed in tiny letters, such as 1N4007 or 1N4148.',
     fails:
@@ -656,7 +660,7 @@ const PARTS = {
   },
   cap: {
     line: 'Stores a tiny charge and lets fast changes pass.',
-    does: 'A ceramic capacitor stores a very small charge. Steady current cannot pass through it, but fast changes can. A common job is to sit next to a chip and keep its supply calm. It works both ways round.',
+    does: 'A ceramic capacitor stores a very small charge. Steady current cannot pass through it, but fast changes can. A common job is to sit next to a chip and keep its supply voltage steady. It works both ways round.',
     marks:
       'Three digits give the value in pF. The first two are digits and the third is how many zeros to add. So 104 is 100,000 pF, which is 100 nF.',
     fails: 'It can crack if the board bends. A cracked one can join its two legs together and cause a short circuit.',
@@ -780,7 +784,7 @@ const PARTS = {
     marks:
       'The type is printed on the flat side, such as 2N3904 or BC547. The order of the legs is not the same for each type, so check the data sheet.',
     fails:
-      'Too much current or heat kills it without a sign. After that it is often always on or always off. Test it with the diode setting on a multimeter.',
+      'Too much current or heat breaks it, and you cannot see it from outside. After that it is often always on or always off. Test it with the diode setting on a multimeter.',
     vals: [
       ['2N3904', 'Small jobs, up to 0.2 A'],
       ['BC547', 'Small jobs, up to 0.1 A'],
@@ -788,7 +792,7 @@ const PARTS = {
     ],
     live: {
       doc: 'npn',
-      tip: 'Compare the two currents. The small one controls the big one.',
+      tip: 'Compare the two currents. The small base current controls the LED current.',
       power: 'S1',
       reads: [
         ['LED current', 'L1'],
@@ -839,7 +843,7 @@ const PARTS = {
   },
   zener: {
     line: 'Holds a steady voltage.',
-    does: 'A Zener diode works like a normal diode in one direction. In the other direction it blocks until its own voltage is reached, and then it lets current through and holds that voltage. You use it that way round, always with a resistor before it.',
+    does: 'A Zener diode works like a normal diode in one direction. In the other direction it blocks until its own voltage is reached, and then it lets current through and holds that voltage. You use it in that direction, always with a resistor before it.',
     marks:
       'The dark stripe is the cathode, and here it goes to plus. The voltage is in the name: 1N4733A is 5.1 V, and BZX55C5V1 has 5V1 in it, which also means 5.1 V.',
     fails:
@@ -861,11 +865,11 @@ const PARTS = {
   },
   gate: {
     line: 'Gives 1 or 0, depending on two inputs.',
-    does: 'A logic gate looks at its inputs and answers with a high or a low voltage. AND needs both inputs high. OR needs one or both. NAND and NOR give the opposite answers. XOR wants exactly one input high.',
+    does: 'A logic gate gives a high or a low voltage, depending on its inputs. AND needs both inputs high. OR needs one or both. NAND and NOR give the opposite. XOR needs exactly one input high.',
     marks:
       'The number on the chip tells the kind: 74HC08 is AND, 74HC32 is OR, 74HC00 is NAND, 74HC02 is NOR and 74HC86 is XOR. One chip holds four gates.',
     fails:
-      'An input that is connected to nothing can read as anything. Tie every unused input to plus or to ground. More than 7 V destroys the 74HC types.',
+      'An input that is not connected can read as 1 or 0 at random. Tie every unused input to plus or to ground. More than 7 V destroys the 74HC types.',
     vals: [
       ['2 V to 6 V', 'Supply for the 74HC types'],
       ['About 5 mA', 'A good output current. 25 mA is the limit'],
@@ -879,7 +883,7 @@ const PARTS = {
   },
   dff: {
     line: 'Remembers one bit.',
-    does: 'A flip-flop looks at its data input only at one moment: when the clock input goes from low to high. It keeps that value on its output Q until the next clock. The second output is always the opposite.',
+    does: 'A flip-flop reads its data input only when the clock input goes from low to high. It keeps that value on its output Q until the next clock. The second output is always the opposite.',
     marks:
       'The common type is 74HC74, with two flip-flops in one chip. The small triangle in the drawing marks the clock input. The real chip also has set and clear legs, which you tie to plus when you do not use them.',
     fails:
@@ -890,7 +894,7 @@ const PARTS = {
     ],
     live: {
       doc: 'dff',
-      tip: 'Set the upper switch, then press the button. Only then does the chip take over the value.',
+      tip: 'Set the upper switch, then press the button. The outputs change only when you press.',
       reads: [
         ['Red LED (Q)', 'L1'],
         ['Green LED (not Q)', 'L2'],
@@ -899,7 +903,7 @@ const PARTS = {
   },
   timer: {
     line: 'Makes a steady blink or a tone.',
-    does: 'A 555 watches the voltage of a capacitor. Below one third of the supply it turns its output on. Above two thirds it turns the output off and empties the capacitor. So it swings between the two, and the resistors and the capacitor set the speed.',
+    does: 'A 555 watches the voltage of a capacitor. Below one third of the supply it turns its output on. Above two thirds it turns the output off and empties the capacitor. This repeats, and the resistors and the capacitor set the speed.',
     marks:
       'NE555 is the classic type. Names such as TLC555 or LMC555 are newer ones that use less power and also run from 3 V. The dot marks leg 1.',
     fails:
@@ -941,7 +945,7 @@ const PARTS = {
     marks:
       'The name is printed on top, such as TL071 or LM358. A half circle or a dot marks the end with leg 1. Count the legs from there, against the clock.',
     fails:
-      'A supply connected the wrong way round kills it quickly. If the output is stuck near the supply voltage, check first that a feedback resistor is not missing.',
+      'A supply connected the wrong way round destroys it quickly. If the output is stuck near the supply voltage, check first that a feedback resistor is not missing.',
     vals: [
       ['TL071', 'Audio'],
       ['LM358', 'Runs well from one battery'],
@@ -982,14 +986,15 @@ const PARTS = {
   },
   ground: {
     line: 'The point we call 0 V.',
-    does: 'Ground is not a part you buy. It is the point that you choose as 0 V. All other voltages are measured from there. In most battery circuits it is the minus side of the battery.',
+    does: 'Ground is the point that you choose as 0 V. All other voltages are measured from there. In most battery circuits it is the minus side of the battery.',
     marks:
       'Look for GND, 0 V, a minus sign or a black wire. In a drawing, all ground symbols are the same point, even with no line between them.',
-    fails: 'Two circuits that work together need the same ground. If you forget to join them, nothing makes sense.',
+    fails:
+      'Two circuits that work together need the same ground. If you do not join them, they do not work and the readings are wrong.',
     vals: [['0 V', 'Always']],
     live: { doc: 'smooth', tip: 'Press Show voltage. The black wire is 0 V.', reads: [['Current', 'R1']] },
   },
-}
+})
 function E12L() {
   const o = []
   for (let d = 0; d < 6; d++) for (const e of [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82]) o.push(e * 10 ** d)
@@ -997,7 +1002,7 @@ function E12L() {
 }
 
 /* Projects */
-const PROJECTS = {
+const PROJECTS = txAll({
   night: {
     name: 'Night light',
     line: 'A small lamp that turns itself on when the room gets dark.',
@@ -1060,7 +1065,7 @@ const PROJECTS = {
   },
   phones: {
     name: 'Headphone amplifier',
-    line: 'Makes a quiet signal loud and clean enough for headphones.',
+    line: 'Makes a quiet signal loud enough for headphones.',
     diff: 2,
     time: '4 hours',
     cost: 'Medium',
@@ -1123,7 +1128,7 @@ const PROJECTS = {
     steps: [
       'Build it on a breadboard and test it with a small amplifier at low volume.',
       'Try other diodes. An LED in place of each one gives a softer sound.',
-      'When you like the sound, draw your own final schematic.',
+      'When you like the sound, draw the final schematic.',
       'Solder it on strip board.',
       'Drill the metal box for two sockets, two knobs and one foot switch.',
       'Join the metal box to ground. This keeps out hum.',
@@ -1131,7 +1136,7 @@ const PROJECTS = {
   },
   lamp: {
     name: 'USB battery lamp board',
-    line: 'Your first own circuit board: a small lamp you charge by USB.',
+    line: 'A small lamp on your own circuit board, charged by USB.',
     diff: 3,
     time: '2 weekends',
     cost: 'High',
@@ -1170,7 +1175,7 @@ const PROJECTS = {
     careful:
       'Never connect USB 5 V straight to the cell. It can catch fire. Only charge it through the charger module. Only use a lithium cell with a protection board. Never solder on the cell itself, and never charge it while you sleep.',
   },
-}
+})
 
 export {
   GLOSSARY,
