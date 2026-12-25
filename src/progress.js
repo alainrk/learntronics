@@ -39,7 +39,7 @@ function progressPage(main) {
     const url = URL.createObjectURL(new Blob([pack(store, PROJ)], { type: 'application/json' })),
       a = document.createElement('a')
     a.href = url
-    a.download = `learntronics-progress-${day(new Date())}.json`
+    a.download = `ohmero-progress-${day(new Date())}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
     say('ok', tx('Your file is ready.'), tx('Look for it in your downloads. Then send it to your other device.'))

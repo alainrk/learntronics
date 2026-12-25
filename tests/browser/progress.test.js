@@ -16,7 +16,7 @@ it.concurrent('progress moves from one browser to another as a file', async () =
   await a.locator('.foot a', { hasText: 'move your progress' }).click()
   await see(a, '#sums', '1 of 75 lessons done0 project steps done1 saved circuit')
   const [d] = await Promise.all([a.waitForEvent('download'), a.locator('#down').click()])
-  expect(d.suggestedFilename()).toMatch(/^learntronics-progress-\d{4}-\d\d-\d\d\.json$/)
+  expect(d.suggestedFilename()).toMatch(/^ohmero-progress-\d{4}-\d\d-\d\d\.json$/)
   const text = await read(await d.createReadStream())
 
   const b = await open('progress')

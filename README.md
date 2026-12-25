@@ -1,8 +1,8 @@
-# Learntronics
+# Ohmero
 
 A free electronics course for complete beginners. You learn by changing circuits that run in the browser. There is also a sandbox to build your own, and projects to make for real.
 
-**[learntronics.alaindichiappari.dev](https://learntronics.alaindichiappari.dev)**
+**[ohmero.alaindichiappari.dev](https://ohmero.alaindichiappari.dev)**
 
 ## Run it
 
