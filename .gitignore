@@ -3,3 +3,10 @@ dist
 .old
 .DS_Store
 *.local
+
+# Private deploy config and secrets
+wrangler.*
+.wrangler
+.env
+.env.*
+.dev.vars*
